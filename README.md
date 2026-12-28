@@ -2,7 +2,7 @@
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 
-Download **AutoDock-NX-0.5.6-SD.zip** from Releases for a fresh installation. Back up existing settings before extracting.
+Download **AutoDock-NX-0.5.6-SD.zip** from [Releases](https://github.com/howforsomeone/AutoDock-NX/releases) for a fresh installation. Back up existing settings before extracting.
 
 ## Required software
 
@@ -37,7 +37,7 @@ When automation is enabled and no game is running, AutoDock reads the default di
 
 ## Build and verify
 
-Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compiler and Python 3. Set DEVKITPRO and add its tools/bin and devkitA64/bin to PATH. The GitHub workflow lists package URLs and verifies pinned downloads against toolchain.sha256. If upstream retires a package, use a compatible local toolchain.
+Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compiler and Python 3. Set DEVKITPRO and add its tools/bin and devkitA64/bin to PATH. GitHub Actions runs the tests and build in a devkitPro container pinned by digest in [.github/workflows/build.yml](.github/workflows/build.yml). The original SD release was built separately with the packages recorded in toolchain.sha256. Compiler versions can differ between CI and the release.
 
     make test
     make
