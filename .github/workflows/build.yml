@@ -2,30 +2,19 @@ name: AutoDock NX
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: Fetch pinned devkitPro packages
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run tests and build AutoDock NX
         run: |
-          mkdir -p "$RUNNER_TEMP/dkp"
-          cp toolchain.sha256 "$RUNNER_TEMP/dkp/"
-          cd "$RUNNER_TEMP/dkp"
-          while read -r digest file; do
-            case "$file" in
-              *-x86_64.pkg.tar.zst) path=linux/x86_64/ ;;
-              *) path= ;;
-            esac
-            curl -fsSL --retry 3 "https://pkg.devkitpro.org/packages/$path$file" -o "$file"
-          done < toolchain.sha256
-          sha256sum -c toolchain.sha256
-          for file in *.zst; do tar xf "$file" opt; done
-          echo "DEVKITPRO=$PWD/opt/devkitpro" >> "$GITHUB_ENV"
-          echo "$PWD/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
-          echo "$PWD/opt/devkitpro/devkitA64/bin" >> "$GITHUB_PATH"
-      - run: make
-      - uses: actions/upload-artifact@v4
+          docker run --rm -v "$PWD:/src" -w /src \
+            devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d make
+      - uses: actions/upload-artifact@v6
         with:
           name: AutoDock-NX-test-build
           path: build/*.zip
