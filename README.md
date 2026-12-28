@@ -94,6 +94,12 @@ Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compi
 
 Output is build/AutoDock-NX-0.5.6-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
 
+## Support the project
+
+AutoDock NX is free and open source. If it makes streaming easier for you, you can help me test and improve it. Support is entirely optional.
+
+[![Support me on Patreon](https://img.shields.io/badge/Support_me_on_Patreon-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/howforsomeone)
+
 ## License
 
 ISC for the sysmodule. The separate overlay is GPL-2.0-or-later. See overlay/NOTICE and overlay/LICENSE. See libnx-LICENSE.md for libnx. The service names identify external dependencies and do not imply endorsement.
