@@ -2,7 +2,7 @@
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 
-Download **AutoDock-NX-0.5.6-SD.zip** from [Releases](https://github.com/howforsomeone/AutoDock-NX/releases) for a fresh installation. Back up existing settings before extracting.
+Download [**AutoDock-NX-0.5.6-SD.zip**](https://github.com/howforsomeone/AutoDock-NX/releases/download/v0.5.6/AutoDock-NX-0.5.6-SD.zip) from [Releases](https://github.com/howforsomeone/AutoDock-NX/releases) for a fresh installation. Back up existing settings before extracting.
 
 ## Required software
 
@@ -12,15 +12,11 @@ Download **AutoDock-NX-0.5.6-SD.zip** from [Releases](https://github.com/howfors
 - [ReverseNX-RT](https://github.com/masagrator/ReverseNX-RT/releases) lets AutoDock change the game’s rendering mode.
 - [SaltyNX](https://github.com/masagrator/SaltyNX/releases) provides the shared memory used by ReverseNX-RT.
 
-Ultrahand is optional for the settings menu and notifications.
+ReverseNX-RT requires **SaltyNX 1.4.3 or later** and a Tesla-compatible overlay environment. Use versions compatible with your firmware and Atmosphère. ReverseNX-RT cannot switch 32-bit games or titles excluded by SaltyNX. Check that ReverseNX-RT works in your chosen game before testing automation.
+
+For the AutoDock NX menu and notifications, install [Ultrahand Overlay](https://github.com/ppkantorski/Ultrahand-Overlay/releases/latest). Its full `sdout.zip` includes [nx-ovlloader](https://github.com/ppkantorski/nx-ovlloader/releases/latest). If you already have a working loader, check the Ultrahand installation instructions before replacing it. AutoDock runs in the background with the menu closed.
 
 The maintainer reports successful use on one console. Compatibility across games and firmware versions is unverified. This version uses a protocol inferred from AutoDock 0.4.10. Automatic switching requires a running game with a valid NXRT record.
-
-## Ultrahand overlay
-
-The full SD archive includes the sysmodule, the AutoDock NX overlay and default settings. Open Ultrahand → Overlays → AutoDock NX.
-
-Automation and Notifications use the existing INI. Press A or tap a switch. The overlay backs up the INI, writes one digit directly and verifies the saved value. Settings shows Saved after confirmation. Checking... means the byte was verified but the full read failed. Both switches refresh automatically when reading resumes and Settings shows Synced. Write errors display the stage and code. No stream is required. If config.ini is missing or incomplete, the sysmodule reads the valid backup directly. Opening the overlay attempts to restore the primary file. Read errors are retried. Persistent I/O errors keep automation off until a successful read and block writes from the overlay. All three keys (enabled, notifications, logging) must have values 0 or 1. Live status refreshes approximately once per second. FPS comes from Switch Frame Tap. The mode is the ReverseNX-RT override. Unavailable means the live query failed. The overlay cannot verify that the sysmodule is running.
 
 ## Installation and recovery
 
@@ -28,6 +24,50 @@ Automation and Notifications use the existing INI. Press A or tap a switch. The 
 2. Extract the SD ZIP at the card root. Defaults enable automation, notifications and logging. For a first boot with automation off, set enabled=0 in config/AutoDock/config.ini before booting.
 3. Reboot Atmosphère. Allow at least 12 seconds for startup. Start a compatible game. Use the AutoDock NX overlay to toggle Automation and Notifications, or edit the INI while powered off. Inspect config/AutoDock/events.log for applied modes or attachment errors.
 4. To stop automatic startup, power off and remove atmosphere/contents/4200000041444E58/flags/boot2.flag with a card reader. Turning automation off stops future writes and can leave the current game override in place until the game exits.
+
+### Check your installation
+
+Confirm these paths start at the SD card root. Enable hidden files in your file manager to see `.overlays`. No Ultrahand package is needed.
+
+- `atmosphere/contents/4200000041444E58/exefs.nsp`
+- `atmosphere/contents/4200000041444E58/flags/boot2.flag` (an empty file is correct)
+- `switch/.overlays/AutoDock-NX.ovl`
+- `config/AutoDock/config.ini`
+
+1. Launch a compatible game in handheld mode. Open **Ultrahand → Overlays → AutoDock NX**. Check that **Automation** is on and both services show **Connected**.
+2. Start a Switch Frame Tap stream. Look for **Active** and a positive stream FPS. After about five seconds of stable streaming, check for **Docked**. Initial attachment may take longer.
+3. Stop streaming. After several seconds, check for **Handheld**. If the mode stays unchanged, check the status table below and `config/AutoDock/events.log` with logging enabled.
+4. To test saving, toggle **Notifications**, reopen the menu and verify the setting. Restore your preferred value.
+
+## Ultrahand overlay
+
+The full SD archive includes the sysmodule, the AutoDock NX overlay and default settings. Open Ultrahand → Overlays → AutoDock NX.
+
+Automation and Notifications use the existing INI. Press A or tap a switch. The overlay backs up the INI, writes one digit directly and verifies the saved value. Settings shows Saved after confirmation. Checking... means the byte was verified but the full read failed. Both switches refresh automatically when reading resumes and Settings shows Synced. Write errors display the stage and code. No stream is required. If config.ini is missing or incomplete, the sysmodule reads the valid backup directly. Opening the overlay attempts to restore the primary file. Read errors are retried. Persistent I/O errors keep automation off until a successful read and block writes from the overlay. All three keys (enabled, notifications, logging) must have values 0 or 1.
+
+Live status refreshes approximately once per second. FPS comes from Switch Frame Tap. The mode is the ReverseNX-RT override. Unavailable means the live query failed. The overlay cannot verify that the sysmodule is running.
+
+### Live status and troubleshooting
+
+| Display | Meaning and next step |
+| --- | --- |
+| Frame Tap or ReverseNX-RT · Connected | The overlay read that component successfully. Check **Streaming** separately. |
+| Streaming · Idle / Active / Excluded | No active stream detected, streaming detected, or the app is excluded. For **Excluded**, check the app selection in Switch Frame Tap. |
+| ReverseNX-RT · No game | Launch a supported game and wait for it to finish loading. |
+| ReverseNX-RT · Attach failed / No NXRT | Shared memory could not be opened or no unique valid record was found. Check SaltyNX and ReverseNX-RT in the same game, then restart the game. |
+| Unavailable / — | The overlay could not obtain a valid reading. Retry after the game loads. If it persists, check the relevant dependency and reboot Atmosphère. |
+| Current mode · System | ReverseNX-RT is following the system mode. A manual override can be replaced while automation is on. |
+| Settings · Not saved or an error code | Reopen the overlay and check the value. If the error persists, power off and check the SD card and INI file. |
+
+## Uninstall
+
+Power off the console and back up any settings or logs you want to keep. Remove only the following AutoDock NX items from the SD card, then reboot Atmosphère.
+
+- `atmosphere/contents/4200000041444E58/`
+- `switch/.overlays/AutoDock-NX.ovl`
+- `config/AutoDock/` (includes settings, backups, logs and licences)
+
+Leave shared folders such as `config/ultrahand/notifications/` and the other modules in place.
 
 ## Behavior and limitations
 
