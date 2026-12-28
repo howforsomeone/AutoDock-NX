@@ -18,6 +18,16 @@ For the AutoDock NX menu and notifications, install [Ultrahand Overlay](https://
 
 The maintainer reports successful use on one console. Compatibility across games and firmware versions is unverified. This version uses a protocol inferred from AutoDock 0.4.10. Automatic switching requires a running game with a valid NXRT record.
 
+## ⚠️ Disclaimer
+
+AutoDock NX is provided “as is”, without warranty of any kind. Use it at your own risk.
+
+To the extent permitted by applicable law, the author and contributors disclaim liability for console damage, system crashes, data loss, SD card corruption, account restrictions, bans or other issues arising from use of this software.
+
+**Back up your SD card and important data before installation.** Compatibility with every firmware version, custom firmware configuration and game is not guaranteed.
+
+This unofficial project is not affiliated with or endorsed by Nintendo.
+
 ## Installation and recovery
 
 1. Power off and back up the SD card. This is a fresh installation and includes a default config.ini.
