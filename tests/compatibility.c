@@ -38,10 +38,14 @@ int main(void){
         const int threshold=5;
 #else
         absent=streaming?0:absent+1;
-        const int threshold=3;
+        const int threshold=4;
 #endif
         int expected=live>=threshold?1:idle>=3 || absent>=6?0:-1;
+#ifdef BASELINE
         int next=decide(&filter,outage?NULL:&s);
+#else
+        int next=decide(&filter,outage?NULL:&s,step*19200000ULL);
+#endif
         assert(next==expected);
         if(next>=0){
             managed=filter.managed=true;

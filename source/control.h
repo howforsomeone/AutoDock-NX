@@ -5,7 +5,7 @@ typedef struct {
     uint32_t version,state,active,reserved[2],fps10,game_fps10,pad[7],app_excluded,flags;
 } Status;
 _Static_assert(sizeof(Status)==64,"sftap ABI");
-typedef struct { int candidate,count,lost; bool managed; } Filter;
+typedef struct { int candidate,count,lost; bool managed; uint64_t first_live; } Filter;
 enum { UNKNOWN=-1, WAITING=-3 };
 static inline int sample_target(const Status *s) {
     if(!s || s->version<3 || s->state>8 || s->active>1)return UNKNOWN;
@@ -15,7 +15,7 @@ static inline int sample_target(const Status *s) {
     if(s->state==3 || (s->state==2 && (s->flags&4)))return WAITING;
     return 0;
 }
-static inline int decide(Filter *f,const Status *s) {
+static inline int decide(Filter *f,const Status *s,uint64_t now) {
     int target=sample_target(s);
     // Bound mixed idle/unknown runs too, including before the first write.
     if(target==1)f->lost=0;
@@ -26,8 +26,12 @@ static inline int decide(Filter *f,const Status *s) {
     }
     if(f->candidate!=target)f->count=0;
     f->candidate=target;
+    // The first positive sample starts the clock. Three observations
+    // spaced a second apart span only two seconds.
+    if(target && !f->count)f->first_live=now;
     const int threshold=3;
     if(f->count<threshold)++f->count;
+    if(target && now-f->first_live<3ULL*19200000)return -1;
     return f->count==threshold || f->lost>=6 ? target : -1;
 }
 #define MAGIC 0x5452584eu

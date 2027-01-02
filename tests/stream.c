@@ -9,15 +9,15 @@ int main(void){
     Status s;
     Filter f={0};
     int y=-1;
-    for(int i=0;i<3;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
-    printf("60fps after 3 polls: %d (expected 1)\n",y);
+    for(int i=0;i<4;i++){memcpy(&s,raw,64);y=decide(&f,&s,i*19200000ULL);}
+    printf("60fps after 3 seconds: %d (expected 1)\n",y);
     int bad=y!=1;
     raw[6]=0;raw[14]=1;f=(Filter){0};
-    for(int i=0;i<3;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
+    for(int i=0;i<4;i++){memcpy(&s,raw,64);y=decide(&f,&s,i*19200000ULL);}
     printf("active stream with excluded app: %d (expected 1)\n",y);
     bad+=y!=1;
     s.state=8;
-    for(int i=1;i<=12;i++)assert(decide(&f,&s)==(i<3?-1:0));
+    for(int i=1;i<=12;i++)assert(decide(&f,&s,i*19200000ULL)==(i<3?-1:0));
     unsigned errors=0,changes=0;
     int applied=0;
     for(int k=0;k<1000000;k++){
@@ -29,8 +29,8 @@ int main(void){
         raw[15]=rnd();
         memcpy(&s,raw,64);
         for(int i=1;i<=7;i++){
-            y=decide(&f,&s);
-            errors+=y!=(i<3?-1:mode);
+            y=decide(&f,&s,i*19200000ULL);
+            errors+=y!=(i<(mode?4:3)?-1:mode);
             if(y>=0 && y!=applied){changes++;applied=y;}
         }
     }

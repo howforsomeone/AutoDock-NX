@@ -1,6 +1,10 @@
 #include <assert.h>
 #include <stdio.h>
 #include "../source/control.h"
+static int poll_once(Filter *f,const Status *s){
+    static uint64_t clock;
+    return decide(f,s,clock+=19200000);
+}
 int main(void) {
     for(int same=0;same<=1;same++) for(int last=0;last<=2;last++) {
         Filter before={.managed=true,.lost=5,.count=4};
@@ -8,7 +12,7 @@ int main(void) {
         resume_filter(&before,&pending,same);
         assert(!pending.tries && !before.count && !before.lost);
         for(int i=1;i<=6;i++)
-            assert(decide(&before,NULL)==((i==6)?0:-1));
+            assert(poll_once(&before,NULL)==((i==6)?0:-1));
     }
     puts("PASS resume and six missing samples");
     int cases=0;
@@ -23,20 +27,20 @@ int main(void) {
         s.app_excluded=excluded;
         bool live=state==4 && active && i>=1 && i<=3;
         bool uncertain=state>=9 || (active && (state==3 || (state==2 && (flags&4))));
-        int delay=uncertain?6:3;
+        int delay=live?4:uncertain?6:3;
         for(int j=1;j<=7;++j)
-            assert(decide(&f,&s)==(j>=delay?(int)live:-1));
+            assert(poll_once(&f,&s)==(j>=delay?(int)live:-1));
         ++cases;
     }
     Status s={.version=3,.state=4,.active=1,.fps10=600};
     Filter f={0};
-    for(int i=0;i<2;i++) assert(decide(&f,&s)==-1);
-    assert(decide(&f,NULL)==-1);
-    for(int i=0;i<2;i++) assert(decide(&f,&s)==-1);
-    assert(decide(&f,&s)==1);
+    for(int i=0;i<3;i++) assert(poll_once(&f,&s)==-1);
+    assert(poll_once(&f,NULL)==-1);
+    for(int i=0;i<3;i++) assert(poll_once(&f,&s)==-1);
+    assert(poll_once(&f,&s)==1);
     f.managed=true;
-    for(int i=0;i<5;i++) assert(decide(&f,NULL)==-1);
-    assert(decide(&f,NULL)==0);
+    for(int i=0;i<5;i++) assert(poll_once(&f,NULL)==-1);
+    assert(poll_once(&f,NULL)==0);
     _Alignas(8) uint32_t p[1024]={0};
     assert(locate(p)==-1);
     Override saved={0};
@@ -60,11 +64,11 @@ int main(void) {
     assert(locate(p)==-1);
     f=(Filter){.managed=true};
     s.state=3;
-    for(int j=1;j<=6;j++)assert(decide(&f,&s)==(j==6?0:-1));
+    for(int j=1;j<=6;j++)assert(poll_once(&f,&s)==(j==6?0:-1));
     s.state=8;
-    assert(sample_target(&s)==0 && decide(&f,&s)==0);
+    assert(sample_target(&s)==0 && poll_once(&f,&s)==0);
     f=(Filter){0};
-    for(int j=1;j<=6;j++)assert(decide(&f,j%2?&s:NULL)==(j==6?0:-1));
+    for(int j=1;j<=6;j++)assert(poll_once(&f,j%2?&s:NULL)==(j==6?0:-1));
     Screen screen={0};
     assert(changed(&screen,1280,720));
     assert(!changed(&screen,1280,720));

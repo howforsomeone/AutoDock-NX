@@ -29,10 +29,10 @@ static bool status(Status *s){
  if(test==10)s->state=3;
  if(test==11)s->app_excluded=1;
  if(test==12 || test==13){s->app_excluded=1;if(test==12 || tick>=8)s->state=8;}
- if(test==2 && tick==4)return false;
+ if(test==2 && tick==5)return false;
  if(test==14){
-  // Idle, two live samples, dropout, three live samples, then three idle.
-  if(tick<=3 || tick>=10)s->state=0;
+  // Idle, two live samples, dropout, four live samples, then three idle.
+  if(tick<=3 || tick>=11)s->state=0;
   if(tick==6)return false;
  }
  if(test==15 && tick%3==0)s->fps10=0;
@@ -44,15 +44,15 @@ static void svcSleepThread(long long delay){
  assert(delay==1000000000LL);++tick;
  if(test==14){
   if(tick<=3)assert(a[80]==0x10100);
-  else if(tick<=9)assert(a[80]==0x10000);
-  else if(tick<=12)assert(a[80]==0x10001);
+  else if(tick<=10)assert(a[80]==0x10000);
+  else if(tick<=13)assert(a[80]==0x10001);
   else assert(a[80]==0x10000);
  }
  if(test==15)assert(a[80]==0x10100);
- if(test==2 && tick==7)assert(tries==1);
- if(test==2 && tick==8)assert(tries==2);
- if(test==11 && tick<=3)assert(a[80]==0x10100);
- if(test==11 && tick==4)assert(a[80]==0x10001);
+ if(test==2 && tick==9)assert(tries==1);
+ if(test==2 && tick==10)assert(tries==2);
+ if(test==11 && tick<=4)assert(a[80]==0x10100);
+ if(test==11 && tick==5)assert(a[80]==0x10001);
  if((test==9 || test==10) && tick==7)assert(a[80]==0x10000);
  if(tick==8 && test<14){
   if(test!=9 && test!=10 && test!=12)assert(a[80]==0x10001);

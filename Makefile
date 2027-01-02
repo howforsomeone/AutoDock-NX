@@ -18,6 +18,8 @@ test:
 	build/edges
 	cc -Wall -Wextra -Werror -std=c11 tests/poll.c -o build/poll
 	build/poll
+	cc -Wall -Wextra -Werror -std=c11 -O2 tests/timing.c -o build/timing
+	build/timing
 	cc -Wall -Wextra -Werror -std=c11 -O2 tests/stream.c -o build/stream
 	build/stream
 	g++ -std=c++17 -Wall -Wextra -Werror tests/recovery.cpp -o build/recovery

@@ -82,12 +82,12 @@ static void run_loop(void){
             note=(Notice){0};
             if(!saved.owned)continue;
         }else{
-            target=decide(&f,sample);
+            target=decide(&f,sample,armGetSystemTick());
             // A dropped sample delays retries. Only send after re-confirmation.
             if(!c.notifications)note.tries=0;
             if(target<0){
                 // Confirm the record on the penultimate poll. Never write early.
-                if(idle || (f.count!=2 && f.lost!=5))continue;
+                if(idle || (f.count!=(f.candidate?3:2) && f.lost!=5))continue;
                 target=f.lost==5?0:f.candidate;
                 prepare=true;
             }

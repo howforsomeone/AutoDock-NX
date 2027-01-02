@@ -37,7 +37,7 @@ int main(void){
     Filter f={0};
     for(int i=1;i<=60;i++){
         assert(!status(&out));
-        assert(decide(&f,NULL)==(i>=6?0:-1));
+        assert(decide(&f,NULL,i*19200000ULL)==(i>=6?0:-1));
     }
     assert(launched==1 && calls==1);
     request=false;
