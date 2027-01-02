@@ -26,7 +26,7 @@ static inline int decide(Filter *f,const Status *s) {
     }
     if(f->candidate!=target)f->count=0;
     f->candidate=target;
-    int threshold=target?5:3;
+    const int threshold=3;
     if(f->count<threshold)++f->count;
     return f->count==threshold || f->lost>=6 ? target : -1;
 }

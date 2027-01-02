@@ -47,7 +47,7 @@ Confirm these paths start at the SD card root. Enable hidden files in your file 
 - `config/AutoDock/config.ini`
 
 1. Launch a compatible game in handheld mode. Open **Ultrahand → Overlays → AutoDock NX**. Check that **Automation** is on and both services show **Connected**.
-2. Start a Switch Frame Tap stream. Look for **Active** and a positive stream FPS. After about five seconds of stable streaming, check for **Docked**. Initial attachment may take longer.
+2. Start a Switch Frame Tap stream. Look for **Active** and a positive stream FPS. After about three seconds of stable streaming, check for **Docked**. Initial attachment may take longer.
 3. Stop streaming. After several seconds, check for **Handheld**. If the mode stays unchanged, check the status table below and `config/AutoDock/events.log` with logging enabled.
 4. To test saving, toggle **Notifications**, reopen the menu and verify the setting. Restore your preferred value.
 
@@ -103,7 +103,7 @@ Leave shared folders such as `config/ultrahand/notifications/` and the other mod
 
 ## Behavior and limitations
 
-Sampling runs about once per second. Docked requires five consecutive qualifying samples, Handheld three. Six samples without evidence of a live stream also select Handheld, including waiting or unavailable status at game launch. A fresh mapping needs a second poll to confirm the record. Changing games clears session state. A polling gap of at least four seconds resets sample counts and triggers a fresh mapping. Pending notifications and old sample counts are discarded. The module waits for a stable, unique NXRT record and rechecks the PID before writing. The first confirmed Docked mode in a game triggers a notification when enabled. Initial Handheld is silent. Later changes can generate a 2.2 second Ultrahand notification with up to three write attempts.
+Sampling runs about once per second. Docked and Handheld each require three consecutive qualifying samples. Six samples without evidence of a live stream also select Handheld, including waiting or unavailable status at game launch. The module starts checking the record one poll before confirmation. Missing or unstable records can delay the change. Changing games clears session state. A polling gap of at least four seconds resets sample counts and triggers a fresh mapping. Pending notifications and old sample counts are discarded. The module waits for a stable, unique NXRT record and rechecks the PID before writing. The first confirmed Docked mode in a game triggers a notification when enabled. Initial Handheld is silent. Later changes can generate a 2.2 second Ultrahand notification with up to three write attempts.
 
 When automation is enabled and no game is running, AutoDock reads the default display resolution via vi:m and logs initial and changed dimensions if logging is enabled. Outside games, notifications report changes in the filtered stream target after an initial silent sample. They do not indicate a physical dock change. Game memory is accessed only in a running game. A changed shared-memory protocol could cause incorrect behavior.
 

@@ -23,16 +23,16 @@ int main(void) {
         s.app_excluded=excluded;
         bool live=state==4 && active && i>=1 && i<=3;
         bool uncertain=state>=9 || (active && (state==3 || (state==2 && (flags&4))));
-        int delay=live?5:uncertain?6:3;
+        int delay=uncertain?6:3;
         for(int j=1;j<=7;++j)
             assert(decide(&f,&s)==(j>=delay?(int)live:-1));
         ++cases;
     }
     Status s={.version=3,.state=4,.active=1,.fps10=600};
     Filter f={0};
-    for(int i=0;i<4;i++) assert(decide(&f,&s)==-1);
+    for(int i=0;i<2;i++) assert(decide(&f,&s)==-1);
     assert(decide(&f,NULL)==-1);
-    for(int i=0;i<4;i++) assert(decide(&f,&s)==-1);
+    for(int i=0;i<2;i++) assert(decide(&f,&s)==-1);
     assert(decide(&f,&s)==1);
     f.managed=true;
     for(int i=0;i<5;i++) assert(decide(&f,NULL)==-1);

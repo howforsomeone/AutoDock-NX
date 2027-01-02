@@ -70,12 +70,12 @@ static void run_loop(void){
             note=(Notice){0};
             saved=(Override){0};
             owner=pid;
-            continue;
+            if(!c.enabled)continue;
         }
         if(idle && c.logging)observe_screen(&screen,true);
         Status s={0};
         const Status *sample=c.enabled && status(&s)?&s:NULL;
-        bool restore=!c.enabled;
+        bool restore=!c.enabled,prepare=false;
         int target=0;
         if(restore){
             f=(Filter){0};
@@ -85,7 +85,12 @@ static void run_loop(void){
             target=decide(&f,sample);
             // A dropped sample delays retries. Only send after re-confirmation.
             if(!c.notifications)note.tries=0;
-            if(target<0)continue;
+            if(target<0){
+                // Confirm the record on the penultimate poll. Never write early.
+                if(idle || (f.count!=2 && f.lost!=5))continue;
+                target=f.lost==5?0:f.candidate;
+                prepare=true;
+            }
         }
         if(idle){
             observe_idle(&note,target,c.notifications);
@@ -114,6 +119,7 @@ static void run_loop(void){
                 if(++misses==5)log_change(c.logging,"nxrt-unstable",pid);
                 continue;
             }
+            if(prepare)continue;
             u64 current=0;
             if(R_FAILED(pmdmntGetApplicationProcessId(&current)) || current!=owner)continue;
             if(!update_mode(page,index,target,&saved,restore)){

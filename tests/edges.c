@@ -29,14 +29,32 @@ static bool status(Status *s){
  if(test==10)s->state=3;
  if(test==11)s->app_excluded=1;
  if(test==12 || test==13){s->app_excluded=1;if(test==12 || tick>=8)s->state=8;}
- if(test==2 && tick==8)return false;
+ if(test==2 && tick==4)return false;
+ if(test==14){
+  // Idle, two live samples, dropout, three live samples, then three idle.
+  if(tick<=3 || tick>=10)s->state=0;
+  if(tick==6)return false;
+ }
+ if(test==15 && tick%3==0)s->fps10=0;
  if(test==3 && tick>8)return false;
  return true;
 }
 static u64 armGetSystemTick(void){return (u64)tick*19200000;}
 static void svcSleepThread(long long delay){
  assert(delay==1000000000LL);++tick;
- if(tick==8){
+ if(test==14){
+  if(tick<=3)assert(a[80]==0x10100);
+  else if(tick<=9)assert(a[80]==0x10000);
+  else if(tick<=12)assert(a[80]==0x10001);
+  else assert(a[80]==0x10000);
+ }
+ if(test==15)assert(a[80]==0x10100);
+ if(test==2 && tick==7)assert(tries==1);
+ if(test==2 && tick==8)assert(tries==2);
+ if(test==11 && tick<=3)assert(a[80]==0x10100);
+ if(test==11 && tick==4)assert(a[80]==0x10001);
+ if((test==9 || test==10) && tick==7)assert(a[80]==0x10000);
+ if(tick==8 && test<14){
   if(test!=9 && test!=10 && test!=12)assert(a[80]==0x10001);
   if(test==1 || test==8 || test==13){memcpy(b,a,sizeof b);live=b;if(test==8)a[79]=0;}
   if(test==6 || test==3)a[79]=0;
@@ -47,7 +65,7 @@ static void svcSleepThread(long long delay){
 }
 #include "../source/loop.h"
 int main(void){
- for(test=0;test<14;test++){
+ for(test=0;test<16;test++){
   memset(a,0,sizeof a);a[79]=MAGIC;a[80]=0x10100;
   live=a;tick=tries=opens=closes=0;
   if(!setjmp(done))run_loop();
@@ -56,6 +74,7 @@ int main(void){
   switch(test){
    case 0: case 1: case 8:assert(live[80]==0x10100 && opens==closes);break;
    case 2: case 7:assert(tries==2 && live[80]==0x10001);break;
+   case 15:assert(tries==0);break;
    case 5: case 11:assert(live[80]==0x10001 && tries==1);break;
    default:assert(live[80]==0x10000);break;
   }

@@ -57,7 +57,9 @@ jobs:
         run: |
           set -eu
           for src in baseline/source source; do
-            cc -std=c11 -Wall -Wextra -Werror -I"$src" tests/compatibility.c -o /tmp/trace
+            flags=()
+            if [ "$src" = baseline/source ]; then flags+=(-DBASELINE); fi
+            cc -std=c11 -Wall -Wextra -Werror "${flags[@]}" -I"$src" tests/compatibility.c -o /tmp/trace
             /tmp/trace > "$src.trace"
           done
           cmp baseline/source.trace source.trace

@@ -9,11 +9,11 @@ int main(void){
     Status s;
     Filter f={0};
     int y=-1;
-    for(int i=0;i<5;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
-    printf("60fps after 5 polls: %d (expected 1)\n",y);
+    for(int i=0;i<3;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
+    printf("60fps after 3 polls: %d (expected 1)\n",y);
     int bad=y!=1;
     raw[6]=0;raw[14]=1;f=(Filter){0};
-    for(int i=0;i<5;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
+    for(int i=0;i<3;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
     printf("active stream with excluded app: %d (expected 1)\n",y);
     bad+=y!=1;
     s.state=8;
@@ -30,7 +30,7 @@ int main(void){
         memcpy(&s,raw,64);
         for(int i=1;i<=7;i++){
             y=decide(&f,&s);
-            errors+=y!=(i<(mode?5:3)?-1:mode);
+            errors+=y!=(i<3?-1:mode);
             if(y>=0 && y!=applied){changes++;applied=y;}
         }
     }
