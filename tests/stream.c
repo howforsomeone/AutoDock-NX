@@ -36,11 +36,12 @@ int main(void){
     printf("7M simulated samples, decision mismatches=%u, transitions=%u\n",errors,changes);
     _Alignas(8) uint32_t page[1024]={0};
     for(int k=0;k<50000;k++){
-        int i=rnd()%1023;
+        Override saved={0};
+        int i=2*(rnd()%511);
         page[i]=MAGIC;page[i+1]=0x10000;
-        assert(apply_mode(page,i,1));
+        assert(update_mode(page,i,1,&saved,false));
         page[i+1]=0xffffffff;
-        assert(!apply_mode(page,i,0));
+        assert(!update_mode(page,i,0,&saved,false));
         page[i]=page[i+1]=0;
     }
     puts("50000 valid + 50000 invalid shared records PASS");

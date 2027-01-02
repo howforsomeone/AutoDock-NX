@@ -6,26 +6,29 @@ typedef struct {
 } Status;
 _Static_assert(sizeof(Status)==64,"sftap ABI");
 typedef struct { int candidate,count,lost; bool managed; } Filter;
-static inline int decide(Filter *f, const Status *s) {
-    int target=-1;
-    if (s && s->app_excluded) { *f=(Filter){0}; return -1; }
-    if (!s || s->state>=9 || s->version<3 || s->active>1 ) {
+enum { UNKNOWN=-1, EXCLUDED=-2, WAITING=-3 };
+static inline int sample_target(const Status *s) {
+    if(!s || s->version<3 || s->state>8 || s->active>1 || s->app_excluded>1)return UNKNOWN;
+    if(s->app_excluded || s->state==8)return EXCLUDED;
+    switch(s->state){
+        case 0: case 5: case 6: case 7:return 0;
+        case 1:return s->active?WAITING:0;
+        case 2:return s->active && !(s->flags&4)?0:WAITING;
+        case 4:return s->active?(s->fps10>0 && s->fps10<=2400):WAITING;
+        default:return WAITING;
+    }
+}
+static inline int decide(Filter *f,const Status *s) {
+    int target=sample_target(s);
+    if(target==EXCLUDED){*f=(Filter){0};return -1;}
+    if(target<0){
         f->count=0;
-        if (f->managed && f->lost<6) ++f->lost;
-        return f->lost>=6 ? 0 : -1;
+        if(f->managed && f->lost<6)++f->lost;
+        return f->lost>=6?0:-1;
     }
     f->lost=0;
-    {
-        switch(s->state) {
-        case 0: case 5: case 6: case 7: target=0; break;
-        case 1: if (!s->active) target=0; break;
-        case 2: if (s->active && !(s->flags&4)) target=0; break;
-        case 4: if (s->active) target=s->fps10>0 && s->fps10<=2400; break;
-        }
-    }
-    if (target<0 || f->candidate!=target) f->count=0;
+    if(f->candidate!=target)f->count=0;
     f->candidate=target;
-    if (target<0) return -1;
     int threshold=target?5:3;
     if (f->count<threshold) ++f->count;
     return f->count==threshold ? target : -1;
@@ -39,24 +42,32 @@ static inline int locate(uint32_t *page) {
     int found=-1;
     for(int i=0;i<1024;i++) {
         if(readword(page+i)!=MAGIC) continue;
-        if(found>=0 || i==1023 || (readword(page+i+1)&0x88fffefeu)!=0x10000) return -1;
+        if(found>=0 || i>=1022 || (readword(page+i+1)&0x88fffefeu)!=0x10000) return -1;
         found=i;
     }
     return found;
 }
-static inline bool apply_mode(uint32_t *p,int i,int mode) {
-    if (i<0 || i>=1023 || (unsigned)mode>1 || locate(p)!=i) return false;
-    uint32_t old=readword(p+i+1), next=(old&0xffff0000u)|mode;
-    if ((old&0x88fffefeu)!=0x10000 || readword(p+i)!=MAGIC) return false;
-    if (old!=next && ((uintptr_t)(p+i)&7)==0) {
-        // Check the header and update the mode as one unit when aligned.
-        typedef uint64_t Pair __attribute__((may_alias));
-        Pair expected=((Pair)old<<32)|MAGIC, value=((Pair)next<<32)|MAGIC;
-        if (!__atomic_compare_exchange_n((Pair*)(p+i),&expected,value,false,
-                __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return false;
-    } else if (old!=next && !__atomic_compare_exchange_n(p+i+1,&old,next,false,
-            __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return false;
-    return readword(p+i)==MAGIC && readword(p+i+1)==next;
+// Caller has scanned the page and checked the PID. CAS covers both words.
+typedef struct { bool owned; uint32_t previous, written; } Override;
+static inline bool update_mode(uint32_t *p,int i,int mode,Override *saved,bool restore) {
+    if(i<0 || i>=1022 || (unsigned)mode>1 || ((uintptr_t)(p+i)&7))return false;
+    uint32_t old=readword(p+i+1), low=old&0xffffu;
+    if((old&0x88fffefeu)!=0x10000 || readword(p+i)!=MAGIC)return false;
+    if(saved->owned && low!=saved->written)*saved=(Override){0};
+    if(restore && !saved->owned)return true;
+    uint32_t next=(old&0xffff0000u)|(restore?saved->previous:(uint32_t)mode);
+    if(old==next)return true;
+    typedef uint64_t Pair __attribute__((may_alias));
+    Pair expected=((Pair)old<<32)|MAGIC, value=((Pair)next<<32)|MAGIC;
+    if(!__atomic_compare_exchange_n((Pair*)(p+i),&expected,value,false,
+            __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+    if(restore)*saved=(Override){0};
+    else {
+        if(!saved->owned)saved->previous=low;
+        saved->written=mode;
+        saved->owned=saved->previous!=saved->written;
+    }
+    return true;
 }
 
 typedef struct { int last,pending,tries; } Notice;

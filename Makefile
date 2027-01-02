@@ -28,5 +28,5 @@ overlay:
 	mkdir -p build
 	aarch64-none-elf-gcc $(FLAGS) -c overlay/probe.c -o build/probe.o
 	aarch64-none-elf-g++ $(FLAGS) -std=gnu++20 -fno-exceptions -specs=$(NX)/switch.specs overlay/main.cpp build/probe.o -L$(NX)/lib -lnx -o build/overlay.elf
-	nacptool --create "AutoDock NX" "AutoDock NX" 0.5.6 build/overlay.nacp
+	nacptool --create "AutoDock NX" "AutoDock NX" 0.5.7 build/overlay.nacp
 	elf2nro build/overlay.elf build/AutoDock-NX.ovl --nacp=build/overlay.nacp

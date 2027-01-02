@@ -33,6 +33,7 @@ Result fsFileWrite(FsFile*f,s64 pos,char*v,s64 n,int){
 int live=0;
 void svcSleepThread(long){}
 u64 armGetSystemTick(){static u64 t;return t+=19200000;}
+extern "C" int autodock_running(){return live;}
 extern "C" void probe(int*m,int*s,int*f){*m=-3;*s=live;*f=live?599:0;}
 namespace tsl{
 namespace hlp{template<class F> void doWithSmSession(F f){f();}}
@@ -55,6 +56,7 @@ int main(){
  for(int i=0;i<20000;i++){
   live=i/10000;panel.update();
   assert(field(5)==(live?"Active":"Idle")&&field(8)=="Attach failed");
+  assert(field(9)==(live?"Running":"Not detected"));
   if(live)assert(field(6)=="59.9");
   auto button=(ToggleListItem*)items[i%2];button->press();
   Settings check;assert(!read_native(&sd,&check).code);

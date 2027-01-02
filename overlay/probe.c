@@ -28,12 +28,17 @@ static bool attach(SharedMemory *sh) {
     shmemClose(sh);
     return false;
 }
+int autodock_running(void){
+    u64 pid=0;
+    return R_SUCCEEDED(pmdmntGetProcessId(&pid,0x4200000041444E58ULL)) && pid;
+}
 void probe(int *mode,int *stream,int *fps) {
     *mode=*stream=*fps=-1;
     Status s={0};
-    if(status(&s) && s.version>=3 && s.active<=1) {
+    int target=sample_target(status(&s)?&s:NULL);
+    if(target!=UNKNOWN){
         *fps=s.fps10<=2400?(int)s.fps10:-1;
-        *stream=s.app_excluded?2:(s.active && s.state==4 && *fps>0);
+        *stream=target==EXCLUDED?2:target==WAITING?3:target;
     }
     u64 pid=0,current=0;
     Result rc=pmdmntGetApplicationProcessId(&pid);
@@ -44,6 +49,7 @@ void probe(int *mode,int *stream,int *fps) {
     uint32_t *p=shmemGetAddr(&sh);
     int i=locate(p);
     if(i<0)*mode=-5;
+    if(i>=0 && (i&1)){*mode=-6;shmemClose(&sh);return;}
     if(i>=0 && R_SUCCEEDED(pmdmntGetApplicationProcessId(&current)) && current==pid){
         uint32_t v=readword(p+i+1);
         if(readword(p+i)==MAGIC && (v&0x88fffefeu)==0x10000)

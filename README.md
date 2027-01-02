@@ -1,8 +1,8 @@
-# AutoDock NX 0.5.6
+# AutoDock NX 0.5.7
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 
-Download [**AutoDock-NX-0.5.6-SD.zip**](https://github.com/howforsomeone/AutoDock-NX/releases/download/v0.5.6/AutoDock-NX-0.5.6-SD.zip) from [Releases](https://github.com/howforsomeone/AutoDock-NX/releases) for a fresh installation. Back up existing settings before extracting.
+Download [**AutoDock-NX-0.5.7-SD.zip**](https://github.com/howforsomeone/AutoDock-NX/releases/download/v0.5.7/AutoDock-NX-0.5.7-SD.zip) from [Releases](https://github.com/howforsomeone/AutoDock-NX/releases) for a fresh installation. Back up existing settings before extracting.
 
 ## Required software
 
@@ -79,6 +79,14 @@ Power off the console and back up any settings or logs you want to keep. Remove 
 
 Leave shared folders such as `config/ultrahand/notifications/` and the other modules in place.
 
+## Changes in 0.5.7
+
+- Disabling automation or excluding the game restores the previous ReverseNX-RT mode if the same process still has our override. A manual change seen at release time is preserved. Restoration requires a readable config and accessible NXRT record. Disabled settings are polled every three seconds once released.
+- A polling gap drops the mapping. Five unstable or failed record checks trigger reconnection. Active mappings refresh after about a minute. A config read failure pauses writes without discarding the previous mode.
+- Waiting counts toward the six-sample fallback. Streaming shows the current Frame Tap sample, while Current mode reflects the filtered result. Sysmodule checks process presence only. Unaligned means the 9-byte NXRT record lacks 8-byte alignment and writes are skipped to protect adjacent data.
+- Both readers accept the same INI format (up to 1023 bytes, LF or CRLF, no embedded NUL). Notification files are published after close. Display polling only runs with logging enabled.
+- For rollback, power off and replace both the overlay and sysmodule with the [0.5.6 release](https://github.com/howforsomeone/AutoDock-NX/releases/tag/v0.5.6). Keep your existing config.
+
 ## Behavior and limitations
 
 Sampling runs about once per second. Docked requires five consecutive qualifying samples, Handheld three. A managed session falls back to Handheld after six missing or invalid samples. Changing games clears session state. After a polling gap of at least four seconds, the same game retains its confirmed Docked state. Six consecutive missing samples then trigger Handheld. Pending notifications and old sample counts are discarded. The module waits for a stable, unique NXRT record and rechecks the PID before writing. The first confirmed Docked mode in a game triggers a notification when enabled. Initial Handheld is silent. Later changes can generate a 2.2 second Ultrahand notification with up to three write attempts.
@@ -92,7 +100,7 @@ Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compi
     make test
     make
 
-Output is build/AutoDock-NX-0.5.6-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
+Output is build/AutoDock-NX-0.5.7-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
 
 ## Support the project
 

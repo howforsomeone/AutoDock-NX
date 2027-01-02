@@ -38,18 +38,34 @@ int main(void) {
     assert(decide(&f,NULL)==0);
     _Alignas(8) uint32_t p[1024]={0};
     assert(locate(p)==-1);
-    for(int i=0;i<1023;i++) {
+    Override saved={0};
+    for(int i=0;i<1022;i++) {
         p[i]=MAGIC; p[i+1]=0x10100;
-        assert(locate(p)==i && apply_mode(p,i,1) && p[i+1]==0x10001);
-        assert(apply_mode(p,i,0) && p[i+1]==0x10000);
+        assert(locate(p)==i);
+        if(i&1){
+            assert(!update_mode(p,i,1,&saved,false) && p[i+1]==0x10100);
+            p[i]=0;
+            continue;
+        }
+        assert(update_mode(p,i,1,&saved,false) && p[i+1]==0x10001);
+        assert(update_mode(p,i,0,&saved,false) && p[i+1]==0x10000);
+        assert(update_mode(p,i,0,&saved,true) && p[i+1]==0x10100 && !saved.owned);
+        assert(update_mode(p,i,1,&saved,false));
+        p[i+1]=0x10000;
+        assert(update_mode(p,i,0,&saved,true) && p[i+1]==0x10000 && !saved.owned);
         p[i+1]=0;
-        assert(!apply_mode(p,i,1));
+        assert(!update_mode(p,i,1,&saved,false));
         p[i]=0;
     }
     p[1023]=MAGIC;
     assert(locate(p)==-1);
     p[0]=MAGIC;p[1]=0x10000;
-    assert(!apply_mode(p,0,1));
+    assert(locate(p)==-1);
+    f=(Filter){.managed=true};
+    s.state=3;
+    for(int j=1;j<=6;j++)assert(decide(&f,&s)==(j==6?0:-1));
+    s.state=8;
+    assert(sample_target(&s)==EXCLUDED && decide(&f,&s)==-1 && !f.managed);
     Screen screen={0};
     assert(changed(&screen,1280,720));
     assert(!changed(&screen,1280,720));
@@ -71,5 +87,5 @@ int main(void) {
     sent(&n,true); queue_mode(&n,1,true); assert(!n.tries);
     queue_mode(&n,0,false); assert(!n.tries);
     puts("PASS: filter, missing status, shared page, notification retries");
-    printf("%d status combinations and 1023 positions\n",cases);
+    printf("%d status combinations and 1022 positions\n",cases);
 }

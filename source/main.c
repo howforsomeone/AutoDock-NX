@@ -29,20 +29,19 @@ void __appExit(void) {}
 #define DIR "sdmc:/config/AutoDock/"
 #define NOTES "sdmc:/config/ultrahand/notifications/"
 #include "settings.h"
-static Config config(void) {
-    Config c={0};
-    load_config(&c);
-    return c;
-}
 static bool notify(int mode) {
     char message[64]={0};
     int n=snprintf(message,sizeof message,"{\"text\":\"AutoDock NX   %s\",\"duration\":2200}",mode?"Docked":"Handheld");
     if(n<=0 || n>=64) return false;
     memset(message+n,' ',64-n);
-    FILE *fp=fopen(NOTES "AutoDock-1.notify","wb");
+    const char *path=mode?NOTES "AutoDock-1.notify":NOTES "AutoDock-2.notify";
+    struct stat st;
+    if(stat(path,&st)==0 || errno!=ENOENT)return false;
+    const char *tmp=DIR "notice.tmp";
+    FILE *fp=fopen(tmp,"wb");
     if(!fp) return false;
     size_t size=fwrite(message,1,64,fp);
-    return fclose(fp)==0 && size==64;
+    return fclose(fp)==0 && size==64 && rename(tmp,path)==0;
 }
 static bool status(Status *s) {
     SmServiceName name=smEncodeName("sftap");
@@ -102,68 +101,115 @@ int main(void) {
     mkdir(NOTES,0777);
     Filter f={0};
     Notice note={0};
+    Override saved={0};
     u64 owner=0,last=0;
     SharedMemory sh={0};
     bool mapped=false;
-    int slot=-1,cooldown=0;
+    int slot=-1,cooldown=0,misses=0,age=0;
     Screen screen={0};
+    Config c={0};
+    int skip=0;
     for(;;) {
         svcSleepThread(1000000000LL);
         u64 now=armGetSystemTick(),pid=0;
-        Config c=config();
-        Result rc=c.enabled?pmdmntGetApplicationProcessId(&pid):1;
-        bool idle=c.enabled && rc==0x20f;
-        if(idle) pid=0;
-        bool live=idle || (R_SUCCEEDED(rc) && pid!=0);
-        if(!live || owner!=pid) {
-            if(mapped) shmemClose(&sh);
+        bool gap=last && now-last>=76800000ULL;
+        last=now;
+        if(gap){
+            resume_filter(&f,&note,owner!=0);
+            screen=(Screen){0};
+            skip=cooldown=0;
+        }
+        if(mapped && (gap || misses>=5 || ++age>=60)){
+            shmemClose(&sh);
+            mapped=false;
+            slot=-1;
+        }
+        if(skip){--skip;continue;}
+        // Pause on I/O failure without losing ownership of the previous mode.
+        if(!load_config(&c)){
+            resume_filter(&f,&note,owner!=0);
+            continue;
+        }
+        if(!c.enabled && !saved.owned){
+            if(mapped)shmemClose(&sh);
+            mapped=false;
+            owner=0;
+            slot=-1;
+            cooldown=0;
+            f=(Filter){0};
+            note=(Notice){0};
+            screen=(Screen){0};
+            skip=2;
+            continue;
+        }
+        Result rc=pmdmntGetApplicationProcessId(&pid);
+        bool idle=rc==0x20f;
+        if(idle)pid=0;
+        else if(R_FAILED(rc) || !pid){
+            resume_filter(&f,&note,owner!=0);
+            continue;
+        }
+        if(owner!=pid){
+            if(mapped)shmemClose(&sh);
             mapped=false;
             screen=(Screen){0};
             slot=-1;
             cooldown=0;
             f=(Filter){0};
             note=(Notice){0};
-            owner=live?pid:0;
-            last=now;
+            saved=(Override){0};
+            owner=pid;
             continue;
         }
-        // A polling gap can span sleep. Keep the confirmed mode only
-        // for the same application. Drop stale samples and pending messages.
-        if(now-last>=76800000ULL) {
-            resume_filter(&f,&note,!idle);
-            cooldown=0;
-            screen=(Screen){0};
-        }
-        last=now;
-        if(!c.notifications) note.tries=0;
-        if(note.tries) sent(&note,notify(note.pending));
-        if(idle) observe_screen(&screen,c.logging);
+        if(idle && c.logging)observe_screen(&screen,true);
         Status s={0};
-        int target=decide(&f,status(&s)?&s:NULL);
-        if(target<0) continue;
-        if(idle) {
-            // Never touch game memory on the HOME screen.
+        const Status *sample=c.enabled && status(&s)?&s:NULL;
+        bool restore=!c.enabled || sample_target(sample)==EXCLUDED;
+        int target=0;
+        if(restore){
+            f=(Filter){0};
+            note=(Notice){0};
+            if(!saved.owned)continue;
+        }else{
+            target=decide(&f,sample);
+            if(target<0){note.tries=0;continue;}
+        }
+        if(idle){
             observe_idle(&note,target,c.notifications);
             f.managed=true;
-            continue;
-        }
-        if(!mapped) {
-            if(cooldown>0) { cooldown--; continue; }
-            mapped=attach(&sh);
-            if(!mapped) {
-                log_change(c.logging,"attach-error",pid);
-                cooldown=9;
+        }else{
+            if(!mapped){
+                if(cooldown>0){--cooldown;continue;}
+                mapped=attach(&sh);
+                if(!mapped){
+                    log_change(c.logging,"attach-error",pid);
+                    cooldown=9;
+                    continue;
+                }
+                age=misses=0;
+            }
+            uint32_t *page=shmemGetAddr(&sh);
+            int index=locate(page);
+            if(index<0 || index!=slot){
+                slot=index;
+                if(++misses==5)log_change(c.logging,"nxrt-unstable",pid);
                 continue;
             }
+            u64 current=0;
+            if(R_FAILED(pmdmntGetApplicationProcessId(&current)) || current!=owner)continue;
+            if(!update_mode(page,index,target,&saved,restore)){
+                if(++misses==5)log_change(c.logging,"nxrt-write-skipped",pid);
+                continue;
+            }
+            misses=0;
+            if(restore){
+                log_change(c.logging,"released",pid);
+                continue;
+            }
+            f.managed=true;
+            if(note.last!=target+1)log_change(c.logging,target?"docked":"handheld",pid);
+            queue_mode(&note,target,c.notifications);
         }
-        uint32_t *page=shmemGetAddr(&sh);
-        int index=locate(page);
-        if(index<0 || index!=slot) { slot=index; continue; }
-        u64 current=0;
-        if(R_FAILED(pmdmntGetApplicationProcessId(&current)) || current!=owner) continue;
-        if(!apply_mode(page,index,target)) continue;
-        f.managed=true;
-        if(note.last!=target+1) log_change(c.logging,target?"docked":"handheld",pid);
-        queue_mode(&note,target,c.notifications);
+        if(note.tries && note.pending==target)sent(&note,notify(target));
     }
 }

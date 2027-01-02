@@ -63,30 +63,6 @@ inline WriteResult read_native(FsFileSystem *fs,Config *out){
     r=fsFileRead(&f,0,data,sizeof(data),0,&n);
     fsFileClose(&f);
     if(r)return {"Read INI",r};
-    if(!n || n>=sizeof(data) || memchr(data,0,n))return {"INI size",1};
-    data[n]=0;
-    Config c{};
-    unsigned seen=0;
-    char *line=data;
-    while(line && *line){
-        char *end=strchr(line,'\n');
-        if(end)*end++=0;
-        line[strcspn(line,"\r")]=0;
-        char *eq=strchr(line,'=');
-        if(eq){
-            *eq++=0;
-            unsigned bit=!strcmp(line,"enabled")?1:!strcmp(line,"logging")?2:!strcmp(line,"notifications")?4:0;
-            if(bit){
-                if((bit&seen) || (strcmp(eq,"1") && strcmp(eq,"0")))return {"INI key",bit};
-                seen|=bit;
-                if(bit==1)c.enabled=*eq=='1';
-                if(bit==2)c.logging=*eq=='1';
-                if(bit==4)c.notifications=*eq=='1';
-            }
-        }
-        line=end;
-    }
-    if(seen!=7)return {"INI keys",7-seen};
-    *out=c;
+    if(parse_config(data,n,out)!=CFG_OK)return {"INI format",1};
     return {nullptr,0};
 }
