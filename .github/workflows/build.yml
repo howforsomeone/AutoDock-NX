@@ -10,12 +10,36 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: bf8b924c5bd95c76407c701765b4565c446c28dd
+          path: baseline
+          persist-credentials: false
       - name: Exercise native AArch64 exclusive writes
         run: |
           test "$(uname -m)" = aarch64
           for test in check lifecycle stream; do
             cc -O2 -std=c11 -Wall -Wextra -Werror tests/$test.c -o /tmp/$test
             /tmp/$test
+          done
+
+      - name: Compare 100 million writes and 100 stream runs per version
+        run: |
+          set -eu
+          ulimit -c 0
+          for version in candidate baseline; do
+            echo "Testing $version"
+            if [ "$version" = baseline ]; then
+              cc -std=c11 -O2 -DBASELINE -Ibaseline/source tests/stress.c -o /tmp/stress
+              cc -std=c11 -O2 baseline/tests/stream.c -o /tmp/stream
+            else
+              cc -std=c11 -O2 -Isource tests/stress.c -o /tmp/stress
+            fi
+            for i in 1 2 3 4 5; do /tmp/stress; done
+            failed=0
+            for i in $(seq 1 100); do /tmp/stream >/dev/null || failed=$((failed+1)); done
+            echo "$version stream failures=$failed/100"
+            test "$failed" -eq 0
           done
 
   build:
@@ -43,6 +67,14 @@ jobs:
           done
           clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize-recover=all tests/panel.cpp -o /tmp/panel
           /tmp/panel
+          mkdir -p build
+          for test in recovery read_errors toggles settings; do
+            flags=()
+            if [ "$test" = settings ]; then flags+=('-DFILEBASE="build/settings.ini"'); fi
+            clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize-recover=all "${flags[@]}" tests/$test.cpp -o /tmp/$test
+            cp sd/config/AutoDock/config.ini build/settings.ini
+            /tmp/$test
+          done
       - name: Run tests and build AutoDock NX
         run: |
           docker run --rm -v "$PWD:/src" -w /src \

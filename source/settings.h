@@ -57,12 +57,18 @@ static inline enum ConfigResult inspect_config(const char *path,Config *out){
 static inline bool read_config_file(const char *path,Config *out){
     return inspect_config(path,out)==CFG_OK;
 }
+// A backup can predate an explicit disable. Restore preferences only.
+static inline bool recovery_config(Config *out){
+    if(!read_config_file(FILEBASE ".bak",out))return false;
+    out->enabled=false;
+    return true;
+}
 static inline bool load_config(Config *out) {
     enum ConfigResult r=inspect_config(FILEBASE,out);
     if(r==CFG_OK)return true;
     if(r==CFG_IO)return false;
     Config backup;
-    if(!read_config_file(FILEBASE ".bak",&backup))return false;
+    if(!recovery_config(&backup))return false;
     r=inspect_config(FILEBASE,out);
     if(r==CFG_OK)return true;
     if(r==CFG_IO)return false;

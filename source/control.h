@@ -65,23 +65,28 @@ static inline bool update_mode(uint32_t *p,int i,int mode,Override *saved,bool r
     }else{
         // SaltyNX allocates in 4-byte units (e.g. offset 316). Never issue
         // an unaligned 64-bit access. Check the header inside the exclusive
-        // sequence and give up on contention instead of retrying stale data.
+        // sequence on every attempt, keeping the original expected value.
 #ifdef __aarch64__
         uint32_t seen,header,failed;
-        __asm__ volatile(
-            "ldaxr %w0, [%3]\n"
-            "ldr %w1, [%4]\n"
-            "cmp %w0, %w5\n"
-            "ccmp %w1, %w6, #0, eq\n"
-            "b.ne 1f\n"
-            "stlxr %w2, %w7, [%3]\n"
-            "b 2f\n"
-            "1: clrex\n"
-            "mov %w2, #1\n"
-            "2:"
-            : "=&r"(seen),"=&r"(header),"=&r"(failed)
-            : "r"(p+i+1),"r"(p+i),"r"(old),"r"(MAGIC),"r"(next)
-            : "memory","cc");
+        for(unsigned attempt=0;attempt<8;attempt++){
+            __asm__ volatile(
+                "ldaxr %w0, [%3]\n"
+                "ldr %w1, [%4]\n"
+                "cmp %w0, %w5\n"
+                "ccmp %w1, %w6, #0, eq\n"
+                "b.ne 1f\n"
+                "stlxr %w2, %w7, [%3]\n"
+                "b 2f\n"
+                "1: clrex\n"
+                "mov %w2, #2\n"
+                "2:"
+                : "=&r"(seen),"=&r"(header),"=&r"(failed)
+                : "r"(p+i+1),"r"(p+i),"r"(old),"r"(MAGIC),"r"(next)
+                : "memory","cc");
+            // STLXR returns 1 for a lost reservation. A value/header
+            // mismatch (2) must abort without overwriting another writer.
+            if(failed!=1)break;
+        }
         if(failed)return false;
 #else
         if(readword(p+i)!=MAGIC || !__atomic_compare_exchange_n(p+i+1,&old,next,false,

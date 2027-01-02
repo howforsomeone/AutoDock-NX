@@ -1,7 +1,7 @@
 from pathlib import Path
 import zipfile, struct, hashlib
 
-out = Path("build/AutoDock-NX-0.5.7-SD.zip")
+out = Path("build/AutoDock-NX-0.5.8-SD.zip")
 nsp = Path("build/exefs.nsp").read_bytes()
 magic, count, length, _ = struct.unpack_from("<4sIII", nsp)
 assert magic == b"PFS0" and count == 2
@@ -25,7 +25,7 @@ aset = struct.unpack_from("<I",ovl,24)[0]
 assert ovl[aset:aset+4]==b"ASET"
 offset,size = struct.unpack_from("<QQ",ovl,aset+24)
 assert size==0x4000 and ovl[aset+offset:aset+offset+12]==b"AutoDock NX\x00"
-assert ovl[aset+offset+0x3060:aset+offset+0x3066]==b"0.5.7\x00"
+assert ovl[aset+offset+0x3060:aset+offset+0x3066]==b"0.5.8\x00"
 def add_overlay(z):
     z.writestr("switch/.overlays/AutoDock-NX.ovl",ovl)
     z.write("overlay/LICENSE","config/AutoDock/overlay-GPL.txt")

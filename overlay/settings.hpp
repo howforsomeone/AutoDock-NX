@@ -7,7 +7,7 @@ struct Settings : Config {
         ConfigResult r=inspect_config(FILEBASE,this);
         if(r==CFG_OK)return true;
         if(r==CFG_IO)return false;
-        if(!read_config_file(FILEBASE ".bak",this))return false;
+        if(!recovery_config(this))return false;
         // Repair the primary from a validated copy. Keep .bak intact.
         commit(true);
         return true;

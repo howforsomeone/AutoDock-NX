@@ -73,7 +73,7 @@ class Panel : public tsl::Gui {
 public:
     ~Panel(){finishWrite();}
     Element* createUI() override {
-        auto frame=new OverlayFrame("AutoDock NX","v0.5.7");
+        auto frame=new OverlayFrame("AutoDock NX","v0.5.8");
         auto list=new List();
         auto init=readSettings(settings);
         char state[48]="Loaded";

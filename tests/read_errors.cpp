@@ -20,15 +20,17 @@ int main(){
  Config c={};Settings s;
  for(size_t i=0;i<strlen(off)-1;i++){
    seed(FILEBASE ".bak",on);seed(FILEBASE,off,i);
-   assert(load_config(&c)&&c.enabled);assert(s.load()&&s.enabled);
-   assert(read_config_file(FILEBASE,&c)&&c.enabled);
+   assert(load_config(&c)&&!c.enabled&&c.logging&&c.notifications);assert(s.load()&&!s.enabled);
+   assert(read_config_file(FILEBASE,&c)&&!c.enabled);
  }
  printf("truncated prefixes PASS %zu\n",strlen(off)-1);
  seed(FILEBASE,off);seed(FILEBASE ".bak",on);fail=1;
  bool ok=s.load();assert(read_config_file(FILEBASE,&c));
+ assert(ok&&!s.enabled&&!c.enabled);
  printf("transient read failure: original enabled=0 backup=1 load=%d overlay enabled=%d disk enabled=%d\n",ok,s.enabled,c.enabled);
  seed(FILEBASE,"");remove(FILEBASE ".bak");
  bool loaded=s.load();bool saved=s.save();
+ assert(!loaded&&!saved);
  printf("empty config without backup: load=%d save=%d\n",loaded,saved);
 
  int overwritten=0;
