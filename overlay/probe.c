@@ -38,7 +38,7 @@ void probe(int *mode,int *stream,int *fps) {
     int target=sample_target(status(&s)?&s:NULL);
     if(target!=UNKNOWN){
         *fps=s.fps10<=2400?(int)s.fps10:-1;
-        *stream=target==EXCLUDED?2:target==WAITING?3:target;
+        *stream=target==WAITING?3:target==0 && (s.app_excluded || s.state==8)?2:target;
     }
     u64 pid=0,current=0;
     Result rc=pmdmntGetApplicationProcessId(&pid);

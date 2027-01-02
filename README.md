@@ -1,10 +1,10 @@
-# AutoDock NX 0.5.8 (test build)
+# AutoDock NX 0.5.9 (test build)
 
 [Stable release 0.5.6](https://github.com/howforsomeone/AutoDock-NX/releases/tag/v0.5.6) remains available while hardware testing is pending.
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 
-For 0.5.8, use the ZIP in the successful GitHub Actions build artifacts. Back up existing settings before extracting.
+For 0.5.9, use the ZIP in the successful GitHub Actions build artifacts. Back up existing settings before extracting.
 
 ## Required software
 
@@ -81,6 +81,13 @@ Power off the console and back up any settings or logs you want to keep. Remove 
 
 Leave shared folders such as `config/ultrahand/notifications/` and the other modules in place.
 
+## Changes in 0.5.9
+
+- With Automation enabled, live streaming selects Docked even when the game is excluded. The excluded flag by itself never selects a mode. An excluded game without a stream uses Handheld.
+- A single background worker queries Frame Tap. A 100 ms response deadline keeps the sysmodule running during a blocked request. Late replies are discarded. If Frame Tap keeps reporting live status with positive FPS, this interface cannot distinguish a frozen report from a live one.
+- Mode transitions and Automation OFF reacquire the SaltyNX page. OFF restores the previous mode only if AutoDock still owns the override. Manual changes are preserved.
+- A missing status delays a notification retry until the mode is confirmed again.
+
 ## Changes in 0.5.8
 
 - Four-byte aligned ARM64 writes retry a lost exclusive reservation up to seven times. Each attempt checks the original word and header again. A mismatch stops the write.
@@ -96,7 +103,7 @@ Leave shared folders such as `config/ultrahand/notifications/` and the other mod
 
 ## Behavior and limitations
 
-Sampling runs about once per second. Docked requires five consecutive qualifying samples, Handheld three. A managed session falls back to Handheld after six missing or invalid samples. Changing games clears session state. After a polling gap of at least four seconds, the same game retains its confirmed Docked state. Six consecutive missing samples then trigger Handheld. Pending notifications and old sample counts are discarded. The module waits for a stable, unique NXRT record and rechecks the PID before writing. The first confirmed Docked mode in a game triggers a notification when enabled. Initial Handheld is silent. Later changes can generate a 2.2 second Ultrahand notification with up to three write attempts.
+Sampling runs about once per second. Docked requires five consecutive qualifying samples, Handheld three. Six samples without evidence of a live stream also select Handheld, including waiting or unavailable status at game launch. A fresh mapping needs a second poll to confirm the record. Changing games clears session state. A polling gap of at least four seconds resets sample counts and triggers a fresh mapping. Pending notifications and old sample counts are discarded. The module waits for a stable, unique NXRT record and rechecks the PID before writing. The first confirmed Docked mode in a game triggers a notification when enabled. Initial Handheld is silent. Later changes can generate a 2.2 second Ultrahand notification with up to three write attempts.
 
 When automation is enabled and no game is running, AutoDock reads the default display resolution via vi:m and logs initial and changed dimensions if logging is enabled. Outside games, notifications report changes in the filtered stream target after an initial silent sample. They do not indicate a physical dock change. Game memory is accessed only in a running game. A changed shared-memory protocol could cause incorrect behavior.
 
@@ -107,7 +114,7 @@ Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compi
     make test
     make
 
-Output is build/AutoDock-NX-0.5.8-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
+Output is build/AutoDock-NX-0.5.9-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
 
 ## Support the project
 

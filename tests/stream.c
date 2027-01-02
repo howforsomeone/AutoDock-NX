@@ -14,15 +14,16 @@ int main(void){
     int bad=y!=1;
     raw[6]=0;raw[14]=1;f=(Filter){0};
     for(int i=0;i<5;i++){memcpy(&s,raw,64);y=decide(&f,&s);}
-    printf("excluded app: %d (expected -1)\n",y);
-    bad+=y!=-1;
-    f.managed=true; for(int i=0;i<12;i++) assert(decide(&f,&s)==-1);
+    printf("active stream with excluded app: %d (expected 1)\n",y);
+    bad+=y!=1;
+    s.state=8;
+    for(int i=1;i<=12;i++)assert(decide(&f,&s)==(i<3?-1:0));
     unsigned errors=0,changes=0;
     int applied=0;
     for(int k=0;k<1000000;k++){
         f=(Filter){0};
         int mode=rnd()&1;
-        raw[1]=mode?4:0;raw[14]=0;
+        raw[1]=mode?4:0;raw[14]=k&1;
         raw[5]=mode?(rnd()%2400+1):0;
         raw[6]=rnd()%2401;
         raw[15]=rnd();

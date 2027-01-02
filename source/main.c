@@ -43,7 +43,7 @@ static bool notify(int mode) {
     size_t size=fwrite(message,1,64,fp);
     return fclose(fp)==0 && size==64 && rename(tmp,path)==0;
 }
-static bool status(Status *s) {
+static bool fetch_status(Status *s) {
     SmServiceName name=smEncodeName("sftap");
     u8 exists=0;
     if(R_FAILED(tipcDispatchInOut(smGetServiceSessionTipc(),65100,name,exists)) || !exists) return false;
@@ -53,6 +53,7 @@ static bool status(Status *s) {
     serviceClose(&svc);
     return R_SUCCEEDED(rc);
 }
+#include "poll.h"
 static bool attach(SharedMemory *sh) {
     Handle port,handle=INVALID_HANDLE;
     if(R_FAILED(svcConnectToNamedPort(&port,"SaltySD"))) return false;

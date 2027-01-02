@@ -6,32 +6,29 @@ typedef struct {
 } Status;
 _Static_assert(sizeof(Status)==64,"sftap ABI");
 typedef struct { int candidate,count,lost; bool managed; } Filter;
-enum { UNKNOWN=-1, EXCLUDED=-2, WAITING=-3 };
+enum { UNKNOWN=-1, WAITING=-3 };
 static inline int sample_target(const Status *s) {
-    if(!s || s->version<3 || s->state>8 || s->active>1 || s->app_excluded>1)return UNKNOWN;
-    if(s->app_excluded || s->state==8)return EXCLUDED;
-    switch(s->state){
-        case 0: case 5: case 6: case 7:return 0;
-        case 1:return s->active?WAITING:0;
-        case 2:return s->active && !(s->flags&4)?0:WAITING;
-        case 4:return s->active?(s->fps10>0 && s->fps10<=2400):WAITING;
-        default:return WAITING;
-    }
+    if(!s || s->version<3 || s->state>8 || s->active>1)return UNKNOWN;
+    // app_excluded describes capture eligibility, not the live stream.
+    if(!s->active)return 0;
+    if(s->state==4)return s->fps10>0 && s->fps10<=2400;
+    if(s->state==3 || (s->state==2 && (s->flags&4)))return WAITING;
+    return 0;
 }
 static inline int decide(Filter *f,const Status *s) {
     int target=sample_target(s);
-    if(target==EXCLUDED){*f=(Filter){0};return -1;}
+    // Bound mixed idle/unknown runs too, including before the first write.
+    if(target==1)f->lost=0;
+    else if(f->lost<6)++f->lost;
     if(target<0){
         f->count=0;
-        if(f->managed && f->lost<6)++f->lost;
         return f->lost>=6?0:-1;
     }
-    f->lost=0;
     if(f->candidate!=target)f->count=0;
     f->candidate=target;
     int threshold=target?5:3;
-    if (f->count<threshold) ++f->count;
-    return f->count==threshold ? target : -1;
+    if(f->count<threshold)++f->count;
+    return f->count==threshold || f->lost>=6 ? target : -1;
 }
 #define MAGIC 0x5452584eu
 static inline uint32_t readword(uint32_t *p) {

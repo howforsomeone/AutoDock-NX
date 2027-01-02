@@ -8,23 +8,24 @@ int main(void) {
         resume_filter(&before,&pending,same);
         assert(!pending.tries && !before.count && !before.lost);
         for(int i=1;i<=6;i++)
-            assert(decide(&before,NULL)==((same && last==2 && i==6)?0:-1));
+            assert(decide(&before,NULL)==((i==6)?0:-1));
     }
     puts("PASS resume and six missing samples");
     int cases=0;
     uint32_t fps[]={0,1,600,2400,2401,UINT32_MAX};
     for(unsigned state=0;state<=10;++state)
     for(unsigned active=0;active<2;++active)
+    for(unsigned excluded=0;excluded<2;excluded++)
     for(unsigned flags=0;flags<64;++flags)
     for(int i=0;i<6;++i) {
         Status s={.version=3,.active=active,.flags=flags,.state=state,.fps10=fps[i]};
         Filter f={0};
-        int expected=-1;
-        if(state==0 || (state>=5 && state<=7) || (state==1 && !active) ||
-           (state==2 && active && !(flags&4))) expected=0;
-        if(state==4 && active) expected=(i>=1 && i<=3);
+        s.app_excluded=excluded;
+        bool live=state==4 && active && i>=1 && i<=3;
+        bool uncertain=state>=9 || (active && (state==3 || (state==2 && (flags&4))));
+        int delay=live?5:uncertain?6:3;
         for(int j=1;j<=7;++j)
-            assert(decide(&f,&s)==(j>=(expected==1?5:3)?expected:-1));
+            assert(decide(&f,&s)==(j>=delay?(int)live:-1));
         ++cases;
     }
     Status s={.version=3,.state=4,.active=1,.fps10=600};
@@ -61,7 +62,9 @@ int main(void) {
     s.state=3;
     for(int j=1;j<=6;j++)assert(decide(&f,&s)==(j==6?0:-1));
     s.state=8;
-    assert(sample_target(&s)==EXCLUDED && decide(&f,&s)==-1 && !f.managed);
+    assert(sample_target(&s)==0 && decide(&f,&s)==0);
+    f=(Filter){0};
+    for(int j=1;j<=6;j++)assert(decide(&f,j%2?&s:NULL)==(j==6?0:-1));
     Screen screen={0};
     assert(changed(&screen,1280,720));
     assert(!changed(&screen,1280,720));

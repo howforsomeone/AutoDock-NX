@@ -41,9 +41,9 @@ static void svcSleepThread(long long delay){
         case 20:page[79]=MAGIC;break;
         case 22:assert(opens==3);break;
         case 26:assert(page[80]==0x10001);break;
-        case 27:assert(page[80]==0x10100);break;
-        case 30:assert(reads==27);break;
-        case 40:assert(page[80]==0x10100);break;
+        case 28:assert(page[80]==0x10100);break;
+        case 31:assert(reads==28);break;
+        case 40:assert(page[80]==0x10001);break;
         case 46:assert(page[80]==0x10001);page[80]=0x10101;break;
         case 47:assert(page[80]==0x10101 && closes==opens);break;
         case 51:longjmp(finish,1);

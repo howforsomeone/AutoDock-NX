@@ -18,7 +18,7 @@ jobs:
       - name: Exercise native AArch64 exclusive writes
         run: |
           test "$(uname -m)" = aarch64
-          for test in check lifecycle stream; do
+          for test in check lifecycle edges poll stream; do
             cc -O2 -std=c11 -Wall -Wextra -Werror tests/$test.c -o /tmp/$test
             /tmp/$test
           done
@@ -61,7 +61,7 @@ jobs:
             /tmp/trace > "$src.trace"
           done
           cmp baseline/source.trace source.trace
-          for test in check lifecycle stream; do
+          for test in check lifecycle edges poll stream; do
             clang -std=c11 -g -fsanitize=address,undefined -fno-sanitize-recover=all tests/$test.c -o /tmp/$test
             /tmp/$test
           done

@@ -6,8 +6,8 @@ static void run_loop(void){
     Override saved={0};
     u64 owner=0,last=0;
     SharedMemory sh={0};
-    bool mapped=false;
-    int slot=-1,cooldown=0,misses=0,age=0;
+    bool mapped=false,releasing=false;
+    int mapped_target=-1,slot=-1,cooldown=0,misses=0,age=0;
     Screen screen={0};
     Config c={0};
     int skip=0;
@@ -32,6 +32,15 @@ static void run_loop(void){
             resume_filter(&f,&note,owner!=0);
             continue;
         }
+        // Never release through a cached page, even if its header still looks valid.
+        if(!c.enabled && saved.owned && !releasing){
+            if(mapped)shmemClose(&sh);
+            mapped=false;
+            slot=-1;
+            cooldown=0;
+            releasing=true;
+        }
+        if(c.enabled || !saved.owned)releasing=false;
         if(!c.enabled && !saved.owned){
             if(mapped)shmemClose(&sh);
             mapped=false;
@@ -66,7 +75,7 @@ static void run_loop(void){
         if(idle && c.logging)observe_screen(&screen,true);
         Status s={0};
         const Status *sample=c.enabled && status(&s)?&s:NULL;
-        bool restore=!c.enabled || sample_target(sample)==EXCLUDED;
+        bool restore=!c.enabled;
         int target=0;
         if(restore){
             f=(Filter){0};
@@ -74,12 +83,19 @@ static void run_loop(void){
             if(!saved.owned)continue;
         }else{
             target=decide(&f,sample);
-            if(target<0){note.tries=0;continue;}
+            // A dropped sample delays retries. Only send after re-confirmation.
+            if(!c.notifications)note.tries=0;
+            if(target<0)continue;
         }
         if(idle){
             observe_idle(&note,target,c.notifications);
             f.managed=true;
         }else{
+            if(mapped && !restore && mapped_target!=target){
+                shmemClose(&sh);
+                mapped=false;
+                slot=-1;
+            }
             if(!mapped){
                 if(cooldown>0){--cooldown;continue;}
                 mapped=attach(&sh);
@@ -88,6 +104,7 @@ static void run_loop(void){
                     cooldown=9;
                     continue;
                 }
+                mapped_target=restore?-1:target;
                 age=misses=0;
             }
             uint32_t *page=shmemGetAddr(&sh);
