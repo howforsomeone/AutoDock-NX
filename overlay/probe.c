@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include <switch.h>
 #include "../source/control.h"
-static bool status(Status *s) {
-    SmServiceName name=smEncodeName("sftap");
-    u8 exists=0;
-    if(R_FAILED(tipcDispatchInOut(smGetServiceSessionTipc(),65100,name,exists)) || !exists) return false;
-    Service svc;
-    if(R_FAILED(smGetService(&svc,"sftap"))) return false;
-    Result rc=serviceDispatchOut(&svc,0,*s);
-    serviceClose(&svc);
-    return R_SUCCEEDED(rc);
-}
+#include "../source/view.h"
+#include <string.h>
+
+#include "receiver.h"
 static bool attach(SharedMemory *sh) {
     Handle port,handle=INVALID_HANDLE;
     if(R_FAILED(svcConnectToNamedPort(&port,"SaltySD"))) return false;
@@ -34,11 +28,9 @@ int autodock_running(void){
 }
 void probe(int *mode,int *stream,int *fps) {
     *mode=*stream=*fps=-1;
-    Status s={0};
-    int target=sample_target(status(&s)?&s:NULL);
-    if(target!=UNKNOWN){
-        *fps=s.fps10<=2400?(int)s.fps10:-1;
-        *stream=target==WAITING?3:target==0 && (s.app_excluded || s.state==8)?2:target;
+    if(current_view(&last_view,armGetSystemTick())){
+        *stream=last_view.stream;
+        *fps=last_view.fps;
     }
     u64 pid=0,current=0;
     Result rc=pmdmntGetApplicationProcessId(&pid);

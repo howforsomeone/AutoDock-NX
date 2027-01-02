@@ -16,7 +16,8 @@
     "fsp-srv",
     "pm:dmnt",
     "vi:m",
-    "sftap"
+    "sftap",
+    "adnx:v1"
   ],
   "service_host": [],
   "kernel_capabilities": [

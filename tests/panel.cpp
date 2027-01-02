@@ -34,6 +34,7 @@ int live=0;
 void svcSleepThread(long){}
 u64 armGetSystemTick(){static u64 t;return t+=19200000;}
 extern "C" int autodock_running(){return live;}
+extern "C" void pump_view(){}
 extern "C" void probe(int*m,int*s,int*f){*m=-3;*s=live;*f=live?599:0;}
 namespace tsl{
 namespace hlp{template<class F> void doWithSmSession(F f){f();}}

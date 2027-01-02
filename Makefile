@@ -18,6 +18,8 @@ test:
 	build/edges
 	cc -Wall -Wextra -Werror -std=c11 tests/poll.c -o build/poll
 	build/poll
+	cc -Wall -Wextra -Werror -std=c11 tests/receiver.c -o build/receiver
+	build/receiver
 	cc -Wall -Wextra -Werror -std=c11 -O2 tests/timing.c -o build/timing
 	build/timing
 	cc -Wall -Wextra -Werror -std=c11 -O2 tests/stream.c -o build/stream
@@ -36,5 +38,5 @@ overlay:
 	mkdir -p build
 	aarch64-none-elf-gcc $(FLAGS) -c overlay/probe.c -o build/probe.o
 	aarch64-none-elf-g++ $(FLAGS) -std=gnu++20 -fno-exceptions -specs=$(NX)/switch.specs overlay/main.cpp build/probe.o -L$(NX)/lib -lnx -o build/overlay.elf
-	nacptool --create "AutoDock NX" "AutoDock NX" 0.5.9 build/overlay.nacp
+	nacptool --create "AutoDock NX" "AutoDock NX" 0.5.10 build/overlay.nacp
 	elf2nro build/overlay.elf build/AutoDock-NX.ovl --nacp=build/overlay.nacp

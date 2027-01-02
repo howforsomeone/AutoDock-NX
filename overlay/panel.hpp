@@ -36,6 +36,7 @@ static void finishWrite(){
     job.active=false;
 }
 extern "C" int autodock_running(void);
+extern "C" void pump_view(void);
 extern "C" void probe(int*,int*,int*);
 using namespace tsl::elm;
 class Panel : public tsl::Gui {
@@ -73,7 +74,7 @@ class Panel : public tsl::Gui {
 public:
     ~Panel(){finishWrite();}
     Element* createUI() override {
-        auto frame=new OverlayFrame("AutoDock NX","v0.5.9");
+        auto frame=new OverlayFrame("AutoDock NX","v0.5.10");
         auto list=new List();
         auto init=readSettings(settings);
         char state[48]="Loaded";
@@ -93,6 +94,7 @@ public:
         return frame;
     }
     void update() override {
+        pump_view();
         if(job.active){
             if(!__atomic_load_n(&job.done,__ATOMIC_ACQUIRE))return;
             finishWrite();
@@ -120,7 +122,7 @@ public:
             feedback->setValue("Synced");
         }
         int m=-1,s=-1,f=-1;
-        tsl::hlp::doWithSmSession([&]{probe(&m,&s,&f);});
+        probe(&m,&s,&f);
         bool running=autodock_running();
         module->setValue(running?"Running":"Not detected",!running);
         mode->setValue(m==0?"Handheld":m==1?"Docked":m==2?"System":m==-2?"No game":"—",m<0);

@@ -1,10 +1,10 @@
-# AutoDock NX 0.5.9 (test build)
+# AutoDock NX 0.5.10 (test build)
 
 [Stable release 0.5.6](https://github.com/howforsomeone/AutoDock-NX/releases/tag/v0.5.6) remains available while hardware testing is pending.
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 
-For 0.5.9, use the ZIP in the successful GitHub Actions build artifacts. Back up existing settings before extracting.
+For 0.5.10, use the ZIP in the successful GitHub Actions build artifacts. Back up existing settings before extracting.
 
 ## Required software
 
@@ -57,7 +57,7 @@ The full SD archive includes the sysmodule, the AutoDock NX overlay and default 
 
 Automation and Notifications use the existing INI. Press A or tap a switch. The overlay backs up the INI, writes one digit directly and verifies the saved value. Saving runs in a background worker. Settings shows Saved after confirmation. Checking... means the byte was verified but the full read failed. Both switches refresh automatically when reading resumes and Settings shows Synced. Write errors display the stage and code. No stream is required. If config.ini is missing or incomplete, the sysmodule recovers logging and notifications from a valid backup and leaves Automation off. Opening the overlay attempts to restore the primary file. Read errors are retried. Persistent I/O errors keep automation off until a successful read and block writes from the overlay. All three keys (enabled, notifications, logging) must have values 0 or 1.
 
-Live status refreshes approximately once per second. FPS comes from Switch Frame Tap. The mode is the ReverseNX-RT override. Unavailable means the live query failed. The overlay cannot verify that the sysmodule is running.
+Live status refreshes approximately once per second. FPS comes from Switch Frame Tap. The mode is the ReverseNX-RT override. Unavailable means the live query failed. The Sysmodule row checks process presence. Update the overlay and sysmodule together. Stream status requires a running 0.5.10 sysmodule and an overlay loader that permits service registration. A missing or stale status shows Unavailable.
 
 ### Live status and troubleshooting
 
@@ -80,6 +80,13 @@ Power off the console and back up any settings or logs you want to keep. Remove 
 - `config/AutoDock/` (includes settings, backups, logs and licences)
 
 Leave shared folders such as `config/ultrahand/notifications/` and the other modules in place.
+
+## Changes in 0.5.10
+
+- Temporary INI errors pause writes while stream sampling continues with the last known automation setting. A valid read is required before changing game memory.
+- Transitions check the PID and reacquire the NXRT record before and after writes. A failed verification suppresses confirmation and allows a retry. SaltyNX can still replace a page after the last check.
+- Unsent notifications expire after five seconds. Already delivered files are managed by Ultrahand.
+- The overlay receives status and FPS from the sysmodule via adnx:v1. It never waits for a Frame Tap reply. Samples expire after two seconds. The game mode is still queried separately from ReverseNX-RT.
 
 ## Changes in 0.5.9
 
@@ -114,7 +121,7 @@ Use Linux x86-64, devkitPro devkitA64, libnx, switch-tools, make, a host C compi
     make test
     make
 
-Output is build/AutoDock-NX-0.5.9-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
+Output is build/AutoDock-NX-0.5.10-SD.zip. Tests exercise the decision filter, shared page layout and notification retry bookkeeping. Packaging checks the PFS0, NSO and NPDM headers and program ID. IPC, game compatibility, startup and notifications require hardware tests.
 
 ## Support the project
 

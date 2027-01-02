@@ -36,10 +36,10 @@ static void svcSleepThread(long long delay){
     switch(++tick){
         case 1:page[79]=MAGIC;page[80]=0x10100;break;
         case 8:assert(page[80]==0x10001 && notices==1);break;
-        case 10:assert(closes==1);break;
-        case 15:assert(opens==2 && notices==1);page[79]=0;break;
+        case 10:assert(closes==opens && opens==3);break;
+        case 15:assert(opens==4 && notices==1);page[79]=0;break;
         case 20:page[79]=MAGIC;break;
-        case 22:assert(opens==3);break;
+        case 22:assert(opens==5);break;
         case 26:assert(page[80]==0x10001);break;
         case 28:assert(page[80]==0x10100);break;
         case 31:assert(reads==28);break;
@@ -49,6 +49,7 @@ static void svcSleepThread(long long delay){
         case 51:longjmp(finish,1);
     }
 }
+#define sample_stream(s,on) ((on) && status(s))
 #include "../source/loop.h"
 int main(void){
     if(!setjmp(finish))run_loop();

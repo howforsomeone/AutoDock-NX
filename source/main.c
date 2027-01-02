@@ -54,6 +54,7 @@ static bool fetch_status(Status *s) {
     return R_SUCCEEDED(rc);
 }
 #include "poll.h"
+#include "publish.h"
 static bool attach(SharedMemory *sh) {
     Handle port,handle=INVALID_HANDLE;
     if(R_FAILED(svcConnectToNamedPort(&port,"SaltySD"))) return false;
@@ -101,6 +102,7 @@ int main(void) {
     while(R_FAILED(pmdmntInitialize())) svcSleepThread(5000000000LL);
     mkdir("sdmc:/config/ultrahand",0777);
     mkdir(NOTES,0777);
+    start_views();
     run_loop();
     return 0;
 }
