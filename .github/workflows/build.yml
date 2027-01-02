@@ -10,6 +10,25 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: bf8b924c5bd95c76407c701765b4565c446c28dd
+          path: baseline
+          persist-credentials: false
+      - name: Compare normal switching with 0.5.6 and check host memory safety
+        run: |
+          set -eu
+          for src in baseline/source source; do
+            cc -std=c11 -Wall -Wextra -Werror -I"$src" tests/compatibility.c -o /tmp/trace
+            /tmp/trace > "$src.trace"
+          done
+          cmp baseline/source.trace source.trace
+          for test in check lifecycle stream; do
+            clang -std=c11 -g -fsanitize=address,undefined -fno-sanitize-recover=all tests/$test.c -o /tmp/$test
+            /tmp/$test
+          done
+          clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize-recover=all tests/panel.cpp -o /tmp/panel
+          /tmp/panel
       - name: Run tests and build AutoDock NX
         run: |
           docker run --rm -v "$PWD:/src" -w /src \
@@ -40,7 +59,7 @@ jobs:
           zip=AutoDock-NX-0.5.7-SD.zip
           unzip -t "$zip"
           sha256sum "$zip" > "$zip.sha256"
-          gh release create v0.5.7 "$zip" "$zip.sha256" --verify-tag --title "AutoDock NX 0.5.7" --notes "Restores the previous ReverseNX-RT mode on disable or exclusion when possible. Refreshes SaltyNX mappings, handles prolonged waiting, reduces idle I/O and adds process detection and background saves to the overlay.
+          gh release create v0.5.7 "$zip" "$zip.sha256" --verify-tag --prerelease --latest=false --title "AutoDock NX 0.5.7" --notes "Restores the previous ReverseNX-RT mode on disable or exclusion when possible. Refreshes SaltyNX mappings, handles prolonged waiting, reduces idle I/O and adds process detection and background saves to the overlay.
 
           Power off and back up your config before installing. Update both the sysmodule and overlay. CI tested. Physical Switch verification pending. The previous v0.5.6 release remains available for rollback."
           gh release download v0.5.7 -p "$zip" -D verified

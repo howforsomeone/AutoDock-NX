@@ -1,4 +1,6 @@
-# AutoDock NX 0.5.7
+# AutoDock NX 0.5.7 (pre-release)
+
+[Stable release 0.5.6](https://github.com/howforsomeone/AutoDock-NX/releases/tag/v0.5.6) remains available while hardware testing is pending.
 
 AutoDock NX switches compatible games between Handheld and Docked modes based on the streaming status reported by Switch Frame Tap.
 

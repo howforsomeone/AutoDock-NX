@@ -12,7 +12,7 @@ static WriteResult readSettings(Settings &v){
 }
 struct SaveJob {
     Thread worker{};
-    bool active=false,done=false,value=false,checking=false;
+    bool threaded=false,active=false,done=false,value=false,checking=false;
     bool Config::*key=nullptr;
     Settings result;
     WriteResult error{};
@@ -29,8 +29,10 @@ static void saveWorker(void*){
 }
 static void finishWrite(){
     if(!job.active)return;
-    threadWaitForExit(&job.worker);
-    threadClose(&job.worker);
+    if(job.threaded){
+        threadWaitForExit(&job.worker);
+        threadClose(&job.worker);
+    }
     job.active=false;
 }
 extern "C" int autodock_running(void);
@@ -60,11 +62,9 @@ class Panel : public tsl::Gui {
                 rc=threadStart(&job.worker);
                 if(rc)threadClose(&job.worker);
             }
-            if(rc){
-                item->setState(settings.*key);
-                feedback->setValue("Worker error");
-                return;
-            }
+            job.threaded=rc==0;
+            // Preserve settings control on loaders with tight thread budgets.
+            if(rc)saveWorker(nullptr);
             job.active=true;
             feedback->setValue("Saving...");
         });

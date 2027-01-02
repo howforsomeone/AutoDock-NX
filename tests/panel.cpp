@@ -47,8 +47,9 @@ struct OverlayFrame:Element{List *list;OverlayFrame(const char*,const char*){}vo
 }
 struct Gui{virtual elm::Element* createUI()=0;virtual void update()=0;};
 }
+bool noThread=false;
 struct Thread {void (*run)(void*);};
-Result threadCreate(Thread*t,void(*fn)(void*),void*,void*,int,int,int){t->run=fn;return 0;}
+Result threadCreate(Thread*t,void(*fn)(void*),void*,void*,int,int,int){t->run=fn;return noThread?1:0;}
 Result threadStart(Thread*t){t->run(nullptr);return 0;}
 void threadWaitForExit(Thread*){}
 void threadClose(Thread*){}
@@ -59,6 +60,7 @@ int main(){
  auto frame=(OverlayFrame*)panel.createUI();auto &items=frame->list->items;
  auto field=[&](int i){return ((ListItem*)items[i])->v;};
  for(int i=0;i<20000;i++){
+  noThread=i%5==0;
   live=i/10000;panel.update();
   assert(field(5)==(live?"Active":"Idle")&&field(8)=="Attach failed");
   assert(field(9)==(live?"Running":"Not detected"));
