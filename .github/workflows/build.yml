@@ -20,3 +20,28 @@ jobs:
           name: AutoDock-NX-test-build
           path: build/*.zip
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.5.7'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: AutoDock-NX-test-build
+      - name: Publish the tested SD package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          zip=AutoDock-NX-0.5.7-SD.zip
+          unzip -t "$zip"
+          sha256sum "$zip" > "$zip.sha256"
+          gh release create v0.5.7 "$zip" "$zip.sha256" --verify-tag --title "AutoDock NX 0.5.7" --notes "Restores the previous ReverseNX-RT mode on disable or exclusion when possible. Refreshes SaltyNX mappings, handles prolonged waiting, reduces idle I/O and adds process detection and background saves to the overlay.
+
+          Power off and back up your config before installing. Update both the sysmodule and overlay. CI tested. Physical Switch verification pending. The previous v0.5.6 release remains available for rollback."
+          gh release download v0.5.7 -p "$zip" -D verified
+          (cd verified && sha256sum -c "../$zip.sha256")

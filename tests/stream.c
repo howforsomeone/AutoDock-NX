@@ -37,7 +37,7 @@ int main(void){
     _Alignas(8) uint32_t page[1024]={0};
     for(int k=0;k<50000;k++){
         Override saved={0};
-        int i=2*(rnd()%511);
+        int i=rnd()%1022;
         page[i]=MAGIC;page[i+1]=0x10000;
         assert(update_mode(page,i,1,&saved,false));
         page[i+1]=0xffffffff;

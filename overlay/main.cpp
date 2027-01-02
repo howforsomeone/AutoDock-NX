@@ -6,7 +6,7 @@
 class DockOverlay : public tsl::Overlay {
 public:
     void initServices() override {mountRC=fsOpenSdCardFileSystem(&sd); fsdevMountSdmc();}
-    void exitServices() override {if(!mountRC)fsFsClose(&sd); fsdevUnmountDevice("sdmc");}
+    void exitServices() override {finishWrite();if(!mountRC)fsFsClose(&sd); fsdevUnmountDevice("sdmc");}
     std::unique_ptr<tsl::Gui> loadInitialGui() override {return initially<Panel>();}
 };
 int main(int argc,char **argv){return tsl::loop<DockOverlay>(argc,argv);}

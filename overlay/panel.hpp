@@ -10,6 +10,29 @@ static WriteResult readSettings(Settings &v){
         r=read_native(&sd,&v);
     return r;
 }
+struct SaveJob {
+    Thread worker{};
+    bool active=false,done=false,value=false,checking=false;
+    bool Config::*key=nullptr;
+    Settings result;
+    WriteResult error{};
+};
+static SaveJob job;
+static void saveWorker(void*){
+    job.error=readSettings(job.result);
+    if(!job.error.code)job.error=store_toggle(&sd,job.key,job.value);
+    if(!job.error.code){
+        job.result.*(job.key)=job.value;
+        job.checking=read_native(&sd,&job.result).code!=0;
+    }
+    __atomic_store_n(&job.done,true,__ATOMIC_RELEASE);
+}
+static void finishWrite(){
+    if(!job.active)return;
+    threadWaitForExit(&job.worker);
+    threadClose(&job.worker);
+    job.active=false;
+}
 extern "C" int autodock_running(void);
 extern "C" void probe(int*,int*,int*);
 using namespace tsl::elm;
@@ -28,34 +51,27 @@ class Panel : public tsl::Gui {
         auto item=new ToggleListItem(label,settings.*key);
         list->addItem(item);
         item->setStateChangedListener([this,item,key](bool value){
-            WriteResult error={"Read INI",1};
-            Settings next;
-            error=readSettings(next);
-            if(!error.code){
-                error=store_toggle(&sd,key,value);
-                if(!error.code){
-                    Settings check;
-                    pending=read_native(&sd,&check).code!=0;
-                    if(pending){
-                        // The byte was verified. Retry the full read without restoring a backup.
-                        next.*key=value;
-                        sync(next);
-                        feedback->setValue("Checking...");
-                    }else{
-                        sync(check);
-                        feedback->setValue(check.*key==value?"Saved":"Not saved");
-                    }
-                    return;
-                }
+            if(job.active){item->setState(settings.*key);return;}
+            job.key=key;
+            job.value=value;
+            job.done=false;
+            Result rc=threadCreate(&job.worker,saveWorker,nullptr,nullptr,0x8000,0x2c,-2);
+            if(!rc){
+                rc=threadStart(&job.worker);
+                if(rc)threadClose(&job.worker);
             }
-            char msg[48];
-            snprintf(msg,sizeof msg,"%s %X",error.step,error.code);
-            item->setState(settings.*key);
-            feedback->setValue(msg);
+            if(rc){
+                item->setState(settings.*key);
+                feedback->setValue("Worker error");
+                return;
+            }
+            job.active=true;
+            feedback->setValue("Saving...");
         });
         return item;
     }
 public:
+    ~Panel(){finishWrite();}
     Element* createUI() override {
         auto frame=new OverlayFrame("AutoDock NX","v0.5.7");
         auto list=new List();
@@ -77,6 +93,22 @@ public:
         return frame;
     }
     void update() override {
+        if(job.active){
+            if(!__atomic_load_n(&job.done,__ATOMIC_ACQUIRE))return;
+            finishWrite();
+            if(job.error.code){
+                char msg[48];
+                snprintf(msg,sizeof msg,"%s %X",job.error.step,job.error.code);
+                sync(settings);
+                feedback->setValue(msg);
+            }else{
+                pending=job.checking;
+                sync(job.result);
+                feedback->setValue(pending?"Checking...":
+                    settings.*(job.key)==job.value?"Saved":"Not saved");
+            }
+            return;
+        }
         u64 now=armGetSystemTick();
         if(last && now-last<19200000)return;
         last=now;
@@ -97,6 +129,6 @@ public:
         snprintf(buf,sizeof buf,"%d.%d",f/10,f%10);
         fps->setValue(f<0?"—":buf,f<0);
         tap->setValue(s<0?"Unavailable":"Connected",s<0);
-        nx->setValue(m==-2?"No game":m==-3?"Attach failed":m==-4?"Map failed":m==-6?"Unaligned":m==-5?"No NXRT":m<0?"Unavailable":"Connected",m<0);
+        nx->setValue(m==-2?"No game":m==-3?"Attach failed":m==-4?"Map failed":m==-5?"No NXRT":m<0?"Unavailable":"Connected",m<0);
     }
 };

@@ -42,11 +42,7 @@ int main(void) {
     for(int i=0;i<1022;i++) {
         p[i]=MAGIC; p[i+1]=0x10100;
         assert(locate(p)==i);
-        if(i&1){
-            assert(!update_mode(p,i,1,&saved,false) && p[i+1]==0x10100);
-            p[i]=0;
-            continue;
-        }
+        // Includes the 4-byte aligned SaltyNX layout at byte offset 316.
         assert(update_mode(p,i,1,&saved,false) && p[i+1]==0x10001);
         assert(update_mode(p,i,0,&saved,false) && p[i+1]==0x10000);
         assert(update_mode(p,i,0,&saved,true) && p[i+1]==0x10100 && !saved.owned);

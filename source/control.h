@@ -47,20 +47,48 @@ static inline int locate(uint32_t *page) {
     }
     return found;
 }
-// Caller has scanned the page and checked the PID. CAS covers both words.
+// Caller has scanned the page and checked the PID. Only 8-byte aligned entries permit a paired CAS.
 typedef struct { bool owned; uint32_t previous, written; } Override;
 static inline bool update_mode(uint32_t *p,int i,int mode,Override *saved,bool restore) {
-    if(i<0 || i>=1022 || (unsigned)mode>1 || ((uintptr_t)(p+i)&7))return false;
+    if(i<0 || i>=1022 || (unsigned)mode>1)return false;
     uint32_t old=readword(p+i+1), low=old&0xffffu;
     if((old&0x88fffefeu)!=0x10000 || readword(p+i)!=MAGIC)return false;
     if(saved->owned && low!=saved->written)*saved=(Override){0};
     if(restore && !saved->owned)return true;
     uint32_t next=(old&0xffff0000u)|(restore?saved->previous:(uint32_t)mode);
     if(old==next)return true;
-    typedef uint64_t Pair __attribute__((may_alias));
-    Pair expected=((Pair)old<<32)|MAGIC, value=((Pair)next<<32)|MAGIC;
-    if(!__atomic_compare_exchange_n((Pair*)(p+i),&expected,value,false,
-            __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+    if(((uintptr_t)(p+i)&7)==0){
+        typedef uint64_t Pair __attribute__((may_alias));
+        Pair expected=((Pair)old<<32)|MAGIC, value=((Pair)next<<32)|MAGIC;
+        if(!__atomic_compare_exchange_n((Pair*)(p+i),&expected,value,false,
+                __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+    }else{
+        // SaltyNX allocates in 4-byte units (e.g. offset 316). Never issue
+        // an unaligned 64-bit access. Check the header inside the exclusive
+        // sequence and give up on contention instead of retrying stale data.
+#ifdef __aarch64__
+        uint32_t seen,header,failed;
+        __asm__ volatile(
+            "ldaxr %w0, [%3]\n"
+            "ldr %w1, [%4]\n"
+            "cmp %w0, %w5\n"
+            "ccmp %w1, %w6, #0, eq\n"
+            "b.ne 1f\n"
+            "stlxr %w2, %w7, [%3]\n"
+            "b 2f\n"
+            "1: clrex\n"
+            "mov %w2, #1\n"
+            "2:"
+            : "=&r"(seen),"=&r"(header),"=&r"(failed)
+            : "r"(p+i+1),"r"(p+i),"r"(old),"r"(MAGIC),"r"(next)
+            : "memory","cc");
+        if(failed)return false;
+#else
+        if(readword(p+i)!=MAGIC || !__atomic_compare_exchange_n(p+i+1,&old,next,false,
+                __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+#endif
+    }
+    if(readword(p+i)!=MAGIC || readword(p+i+1)!=next)return false;
     if(restore)*saved=(Override){0};
     else {
         if(!saved->owned)saved->previous=low;

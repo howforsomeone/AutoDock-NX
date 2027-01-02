@@ -49,7 +49,7 @@ void probe(int *mode,int *stream,int *fps) {
     uint32_t *p=shmemGetAddr(&sh);
     int i=locate(p);
     if(i<0)*mode=-5;
-    if(i>=0 && (i&1)){*mode=-6;shmemClose(&sh);return;}
+
     if(i>=0 && R_SUCCEEDED(pmdmntGetApplicationProcessId(&current)) && current==pid){
         uint32_t v=readword(p+i+1);
         if(readword(p+i)==MAGIC && (v&0x88fffefeu)==0x10000)

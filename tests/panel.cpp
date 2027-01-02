@@ -47,6 +47,11 @@ struct OverlayFrame:Element{List *list;OverlayFrame(const char*,const char*){}vo
 }
 struct Gui{virtual elm::Element* createUI()=0;virtual void update()=0;};
 }
+struct Thread {void (*run)(void*);};
+Result threadCreate(Thread*t,void(*fn)(void*),void*,void*,int,int,int){t->run=fn;return 0;}
+Result threadStart(Thread*t){t->run(nullptr);return 0;}
+void threadWaitForExit(Thread*){}
+void threadClose(Thread*){}
 #include "../overlay/panel.hpp"
 int main(){
  ini="[AutoDock]\nenabled=0\nlogging=1\nnotifications=0\n";
@@ -58,7 +63,7 @@ int main(){
   assert(field(5)==(live?"Active":"Idle")&&field(8)=="Attach failed");
   assert(field(9)==(live?"Running":"Not detected"));
   if(live)assert(field(6)=="59.9");
-  auto button=(ToggleListItem*)items[i%2];button->press();
+  auto button=(ToggleListItem*)items[i%2];button->press();assert(field(2)=="Saving...");panel.update();
   Settings check;assert(!read_native(&sd,&check).code);
   assert(field(2)=="Saved" && (i%2?check.notifications:check.enabled)==button->b && !handles);
  }
@@ -67,7 +72,7 @@ int main(){
  for(int i=0;i<2;i++){
     auto button=(ToggleListItem*)items[i];
     bool before=button->b;
-    fail=6;button->press();
+    fail=6;button->press();assert(field(2)=="Saving...");panel.update();
     assert(field(2)=="Checking..." && button->b!=before);
     for(int j=0;j<60;j++)panel.update();
     assert(button->b!=before);
@@ -75,7 +80,7 @@ int main(){
     Settings check;assert(!read_native(&sd,&check).code);
     assert(field(2)=="Synced" && button->b==(i?check.notifications:check.enabled));
     auto original=ini;
-    fail=4;button->press();
+    fail=4;button->press();assert(field(2)=="Saving...");panel.update();
     assert(ini==original && button->b!=before && field(2)!="Saved" && !handles);
     fail=0;
  }
