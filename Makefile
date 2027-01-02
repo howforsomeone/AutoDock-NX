@@ -12,6 +12,8 @@ test:
 	mkdir -p build
 	cc -Wall -Wextra -Werror -std=c11 tests/check.c -o build/check
 	build/check
+	cc -Wall -Wextra -Werror -std=c11 tests/lifecycle.c -o build/lifecycle
+	build/lifecycle
 	cc -Wall -Wextra -Werror -std=c11 -O2 tests/stream.c -o build/stream
 	build/stream
 	g++ -std=c++17 -Wall -Wextra -Werror tests/recovery.cpp -o build/recovery
